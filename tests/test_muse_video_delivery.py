@@ -83,7 +83,7 @@ refusal = "视频没生成成功：你这个账号所在的国家/地区目前�
 try:
     wait_case([
         {"stop": True, "tail": "正在处理", "path": "/thread/new"},
-        {"stop": False, "tail": refusal, "path": "/thread/new"},
+        {"stop": False, "notices": [refusal], "path": "/thread/new"},
     ])
 except engine_module.MuseModelRefusalError as exc:
     assert refusal in str(exc), str(exc)

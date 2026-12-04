@@ -372,8 +372,10 @@ def resolve_model(name: str | None, default: str = "muse-image") -> str:
 
 # ------------------------- 鉴权 -------------------------
 def auth(authorization: str | None = Header(default=None)):
+    # 曾经「key 为空就放行」，等于把整个网关裸奔。这里不再有捷径：
+    # key 缺失时先生成并持久化，然后一律要求 Bearer 精确匹配。
     if not CFG.api_key:
-        return True
+        _ensure_api_key()
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(401, "缺少 Authorization: Bearer <key>")
     parts = authorization.split(None, 1)
@@ -1068,6 +1070,21 @@ def build_video_prompt(r: VideoRequest, kinds: list[str] | None = None) -> str:
             parts.append(f"{reference_instruction}：生成一个16:9宽屏横屏{gen_word}（16:9 widescreen landscape video，时长严格为 {dur} 秒）：{user_prompt}")
         else:
             parts.append(f"全新文生视频创作（纯文本全新生成，严禁参考任何历史图片或上下文）：生成一个16:9横屏宽屏视频（16:9 widescreen landscape video，时长严格为 {dur} 秒）：{user_prompt}")
+    elif any(k in ar or k in sz for k in ("1:1", "square", "正方形", "1024x1024")):
+        if has_ref:
+            parts.append(f"{reference_instruction}：生成一个1:1正方形{gen_word}（1:1 square aspect ratio video，时长严格为 {dur} 秒）：{user_prompt}")
+        else:
+            parts.append(f"全新文生视频创作（纯文本全新生成，严禁参考任何历史图片或上下文）：生成一个1:1正方形视频（1:1 square aspect ratio video，时长严格为 {dur} 秒）：{user_prompt}")
+    elif any(k in ar or k in sz for k in ("4:3", "4/3")):
+        if has_ref:
+            parts.append(f"{reference_instruction}：生成一个4:3比例{gen_word}（4:3 aspect ratio video，时长严格为 {dur} 秒）：{user_prompt}")
+        else:
+            parts.append(f"全新文生视频创作（纯文本全新生成，严禁参考任何历史图片或上下文）：生成一个4:3比例视频（4:3 aspect ratio video，时长严格为 {dur} 秒）：{user_prompt}")
+    elif any(k in ar or k in sz for k in ("3:4", "3/4")):
+        if has_ref:
+            parts.append(f"{reference_instruction}：生成一个3:4竖向{gen_word}（3:4 portrait aspect ratio video，时长严格为 {dur} 秒）：{user_prompt}")
+        else:
+            parts.append(f"全新文生视频创作（纯文本全新生成，严禁参考任何历史图片或上下文）：生成一个3:4竖向视频（3:4 portrait aspect ratio video，时长严格为 {dur} 秒）：{user_prompt}")
     else:
         if has_ref:
             parts.append(f"{reference_instruction}：生成动态{gen_word}（时长严格为 {dur} 秒）：{user_prompt}")
@@ -2496,6 +2513,47 @@ def _persist_env(key: str, value: str):
     os.replace(tmp, path)
 
 
+# .env.example 里的占位符；照抄进 .env 会让网关用一个公开的假 key 启动。
+_PLACEHOLDER_KEYS = {
+    "m2a_your_secret_admin_key_here",
+    "your_key_here",
+    "changeme",
+}
+
+
+def _ensure_api_key() -> str:
+    """保证 CFG.api_key 一定非空；为空时生成 m2a_ 随机密钥并持久化到 .env。
+
+    auth() 不再允许「空 key 直接放行」，所以这里必须保证任何请求到达之前
+    key 已经就绪。启动钩子与模块导入都会调用，重复调用是幂等的。
+    """
+    # .env.example 的占位符或过短的值都视为「未配置」：照抄模板直接启动
+    # 等于用一个公开的假 key 保护网关。
+    current = (CFG.api_key or "").strip()
+    if (current and current.lower() not in _PLACEHOLDER_KEYS
+            and current.startswith("m2a_") and len(current) >= 40):
+        return CFG.api_key
+    import secrets
+    new_key = "m2a_" + secrets.token_hex(24)
+    CFG.api_key = new_key
+    try:
+        _persist_env("MUSE2API_KEY", new_key)
+    except OSError as exc:
+        # 只读文件系统 / 无权限时仍然要能启动，只是 key 不会跨重启保留。
+        log.warning("[api-key] generated a new key but could not write %s: %s "
+                    "(the key will change on restart)",
+                    os.path.join(CFG.base_dir, ".env"), exc)
+    # 不用 emoji：Windows GBK 控制台会抛 UnicodeEncodeError。
+    if current:
+        log.warning("[api-key] MUSE2API_KEY was a placeholder or too short; replaced it "
+                    "with a random key and persisted it to .env")
+    else:
+        log.info("[api-key] MUSE2API_KEY was not set; generated one and persisted it to .env")
+    log.warning("[api-key] this key is the only credential for /admin and every /v1 "
+                "endpoint; keep it secret. Rotate it from the /admin page.")
+    return CFG.api_key
+
+
 # ------------------------- 管理：Cookie 获取 -------------------------
 @app.get("/admin/cookie-helper")
 def cookie_helper(download: int = 0):
@@ -2652,6 +2710,47 @@ def index():
 @app.get("/admin", response_class=HTMLResponse)
 def admin_page():
     return HTMLResponse(_admin_html(), headers={"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"})
+
+
+def _studio_file(name: str, media_type: str | None = None):
+    """Serve the local-first reference studio without exposing arbitrary paths."""
+    path = os.path.join(BASE_DIR, name)
+    if not os.path.isfile(path):
+        raise HTTPException(404, "工作台文件缺失")
+    return FileResponse(
+        path,
+        media_type=media_type,
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"},
+    )
+
+
+@app.get("/studio", response_class=HTMLResponse)
+@app.get("/studio/", response_class=HTMLResponse)
+def studio_page():
+    p = os.path.join(BASE_DIR, "studio.html")
+    try:
+        with open(p, encoding="utf-8") as f:
+            return HTMLResponse(
+                f.read(),
+                headers={"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"},
+            )
+    except OSError:
+        raise HTTPException(404, "studio.html 缺失")
+
+
+@app.get("/studio.css")
+def studio_css():
+    return _studio_file("studio.css", "text/css; charset=utf-8")
+
+
+@app.get("/studio.js")
+def studio_js():
+    return _studio_file("studio.js", "application/javascript; charset=utf-8")
+
+
+@app.get("/studio/prompts.json")
+def studio_prompts():
+    return _studio_file(os.path.join("vendor", "muse-video-prompts", "prompts.json"), "application/json")
 
 
 
@@ -2841,7 +2940,7 @@ def get_keepalive_status(_=Depends(auth)):
 
 
 # ------------------------- 仓库实时更新检测、通知与一键在线升级 -------------------------
-REPO_SLUG = os.environ.get("MUSE2API_REPOSITORY", "czg86389-hub/muse2api")
+REPO_SLUG = os.environ.get("MUSE2API_REPOSITORY", "hiwise/QmMuseStudio")
 if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", REPO_SLUG):
     raise ValueError("Invalid MUSE2API_REPOSITORY")
 REPO_REF = os.environ.get("MUSE2API_REPO_REF", "main")
@@ -2852,7 +2951,10 @@ TRACKED_REPO_PATHS = [
     "generation_timing.py", "thumbnails.py", "GENERATION_QUEUE.md", "VERSION_REPORTING.md",
     "admin.html", "README.md", "version.json", "requirements.txt",
     "Dockerfile", "docker-compose.yml", ".env.example", ".gitignore",
-    "LICENSE", "extension", "deploy", "tools",
+    "LICENSE", "extension", "deploy", "tools", "bootstrap.py", "start.bat", "start.ps1",
+    "studio.html", "studio.css", "studio.js", "AGENT-SETUP.md", "AGENTS.md", "THIRD_PARTY_NOTICES.md",
+    ".agents", "docs", "vendor", "canvas-data/start-canvas.bat", "canvas-data/start-all.ps1",
+    "canvas-data/seed-canvas.mjs", "canvas-data/README.md",
 ]
 _UPDATE_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
 
@@ -2904,7 +3006,7 @@ def _git(args: list[str], timeout: int = 30):
 
 
 def _ensure_git_repo(token: str = ""):
-    """确保 BASE_DIR 已初始化为绑定 czg86389-hub/muse2api 的 Git 仓库。"""
+    """确保 BASE_DIR 已初始化为绑定配置的 GitHub 仓库。"""
     git_dir = os.path.join(BASE_DIR, ".git")
     remote_url = f"https://x-access-token:{token}@github.com/{REPO_SLUG}.git" if token else f"{REPO_URL}.git"
     if not os.path.isdir(git_dir):
@@ -3112,12 +3214,7 @@ async def _startup():
             store.update_task(task["id"], status="failed", error="服务重启中断了任务，请重新提交")
     if _seed_overload_from_tasks(store.list_tasks(200)):
         log.warning("【并行生成】最近的任务遇到过 muse.ai 过载，视频将先按并行模式生成")
-    if not CFG.api_key:
-        import secrets
-        new_key = "m2a_" + secrets.token_hex(24)
-        CFG.api_key = new_key
-        _persist_env("MUSE2API_KEY", new_key)
-        log.info("🔑 未检测到 MUSE2API_KEY，已自动生成初始密钥: %s", new_key)
+    _ensure_api_key()
     asyncio.create_task(_keepalive_loop())
 
 

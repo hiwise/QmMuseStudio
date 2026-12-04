@@ -5,6 +5,7 @@ __pycache__/
 *.so
 .Python
 env/
+.venv/
 venv/
 ENV/
 build/
@@ -64,3 +65,17 @@ Thumbs.db
 
 # Independent generation queue settings
 data/generation-queue.json
+
+# Local reference studio / CLI project data
+workbench-data/
+.tmp/
+
+# Infinite Canvas runtime (may contain API keys, cookies and uploaded media)
+canvas-data/*
+!canvas-data/README.md
+!canvas-data/seed-canvas.mjs
+!canvas-data/start-all.ps1
+!canvas-data/start-canvas.bat
+
+# MUSE2API browser profiles (contain muse.ai session cookies)
+data/profiles/

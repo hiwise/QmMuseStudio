@@ -1,4 +1,4 @@
-# MUSE2API
+# QmMuseStudio
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue?logo=python" alt="Python Version" />
@@ -9,6 +9,30 @@
 </p>
 
 将 **[muse.ai](https://muse.ai/)** 网页端的前沿多模态能力逆向工程封装为标准的 **OpenAI 兼容 RESTful API**。通过无头浏览器 CDP 协议穿透、热备 WebSocket 隧道复用与动态 Session 管理，原生支持文本对话（2~3 秒级流式首字响应）、文生图、图生图编辑、文生视频、首帧图生视频，并提供多账号池亲和轮转、全自动 48 小时会话续期与云端 VM 唤醒保活，以及配套 Chrome 一键导号扩展。
+
+---
+
+## 给 Agent Harness 一键安装
+
+将 [QmMuseStudio 仓库](https://github.com/hiwise/QmMuseStudio) 的地址发给 Codex，或发给能在本机执行命令的 Agent Harness。请它克隆项目、读取 `AGENT-SETUP.md`、运行安装器并汇报自检结果。
+
+```text
+git clone https://github.com/hiwise/QmMuseStudio.git
+cd QmMuseStudio
+python bootstrap.py --start --json
+```
+
+`bootstrap.py` 只用 Python 标准库。它会建 `.venv`、装依赖、生成 `.env` 与 `MUSE2API_KEY`、启动 muse2api，然后输出一份自检报告。**退出码**：`0` 全部就绪 / `1` 就绪但需人工步骤（账号、画布页面）/ `2` 安装失败。
+
+```bash
+python bootstrap.py --check --json   # 纯只读自检，可反复调用
+```
+
+装完之后 agent 可直接调用 `python tools/muse_studio.py ...`；四个项目级 skill 在 `.agents/skills/` 下自动被发现。
+
+第一次使用时，在浏览器登录 muse.ai，并通过项目扩展将登录态导入本机账号池。Windows 下运行 `start.bat` 可启动无限画布。执行 `export`、`push` 或 `import` 时，请打开具体画布项目。 [从零搭建教程 v3](docs/tutorials/QmMuseStudio-从零搭建教程-v3.md) · [Harness 安装说明](AGENT-SETUP.md)
+
+本项目基于 MUSE2API，并保留其原始许可证与历史。 [MUSE2API 上游项目](https://github.com/czg86389-hub/muse2api) · [第三方来源与许可证](THIRD_PARTY_NOTICES.md)
 
 ---
 
@@ -34,6 +58,25 @@ Upload one product photo and get talking-head sales videos, story-style ad short
 
 👉 Try it: [www.coolai.mov](https://www.coolai.mov/?utm_source=github&utm_medium=readme&utm_campaign=muse2api)
 
+
+---
+
+
+## 🧰 全能参考工作台 / Reference Studio
+
+本地启动后打开 **<http://127.0.0.1:18610/studio>**（首次运行双击 `start.bat`，或运行 `start.ps1`）。
+这是叠加在 MUSE2API 上的前端生产台，不替换原有管理页和无限画布：
+
+- **项目锚点**：角色三视图、场景、风格板放进项目级参考，自动带入每个镜头；锚点图必须由本地 MUSE2API 的 `muse-image` 生成，禁止 Codex 自带 `image_gen`。
+- **本镜参考台**：图片 / 视频 / 音频 / 文档按顺序上传，支持首帧、角色、场景、风格、运镜、音色、剧本等用途。
+- **六段式镜头设计**：主体、动作、运镜、光线、风格、声音自动合成最终提示词，并写入 `[图1]` / `[视频1]` / `[音频1]` / `[文档1]` 对照。
+- **生成与复用**：直接调用本地 `/v1/videos`，轮询任务、播放、下载，并把结果一键加入下一镜参考。
+- **205 条 Muse 提示词库**：内置 `vendor/muse-video-prompts/prompts.json`（CC BY 4.0），可搜索、筛选、插入当前镜头。
+- **项目级 skills**：`.agents/skills/muse-video-preproduction`、`muse-video-prompt`、`muse-reference-studio`、`muse-canvas-studio`，分别覆盖前期策划、提示词、本地生成编排与无限画布协作。
+- **无限画布协作**：`python tools/muse_canvas.py doctor`、`board`、`export`、`import`、`push`；画布上按 `镜头01 ...` 分组，可把项目包自动搭回画布，生成后把结果回推成画布节点。
+- **本地 CLI**：`python tools/muse_studio.py doctor`、`image`、`image-task`、`video`、`task`、`library`；与网页共用同一个账号池和 API Key。
+
+工作台参考素材单文件上限约 40 MiB、总量约 100 MiB、最多 10 个；Muse 单段视频建议 ≤10 秒，长片请拆镜并用前一镜结果承接。完整说明见 [`docs/MUSE-STUDIO.md`](docs/MUSE-STUDIO.md)，从剧本到成片的实操流程见 [`docs/PLAYBOOK.md`](docs/PLAYBOOK.md)，第三方许可证见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 
 ---
 

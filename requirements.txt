@@ -1,4 +1,6 @@
 fastapi>=0.115
+# FastAPI 0.165.1 calls the logging API with positional arguments changed in 1.46.
+opentelemetry-api<1.46
 uvicorn[standard]>=0.32
 pydantic>=2.9
 requests>=2.32

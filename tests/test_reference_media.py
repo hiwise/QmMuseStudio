@@ -103,6 +103,9 @@ with tempfile.TemporaryDirectory() as home:
     assert "图生视频" in app.build_video_prompt(app.VideoRequest(prompt="x", image="i", size="16:9"))
     video_only = app.build_video_prompt(app.VideoRequest(prompt="x", videos=["v"]), ["video"])
     assert "1 段视频" in video_only and "第一张图片" not in video_only
+    for size, marker in (("1:1", "1:1正方形"), ("4:3", "4:3比例"), ("3:4", "3:4竖向")):
+        sized = app.build_video_prompt(app.VideoRequest(prompt="x", size=size))
+        assert marker in sized, (size, sized)
     image_prompt = app.build_image_prompt(app.ImageRequest(prompt="x", videos=["v"]), ["video"])
     assert "1 段视频" in image_prompt and "纯净画面" not in image_prompt
     assert "[视频1] 是第 1 个附件（视频）" in image_prompt

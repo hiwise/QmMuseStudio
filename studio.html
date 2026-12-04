@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muse 全能参考工作台</title>
+<link rel="stylesheet" href="/studio.css">
+<script defer src="/studio.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="/studio" aria-label="Muse 全能参考工作台首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <path d="M8 36V15.5c0-3.6 4.4-5.4 7-2.8L24 22l9-9.3c2.6-2.6 7-.8 7 2.8V36" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="24" cy="34" r="5.5" fill="currentColor"/>
+          <path d="M16 10.5 24 4l8 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+        </svg>
+      </span>
+      <span class="brand-copy">
+        <span class="eyebrow">MUSE · REFERENCE STUDIO</span>
+        <span class="brand-title">全能参考工作台</span>
+      </span>
+    </a>
+    <div class="top-actions">
+      <button class="status-pill" id="svcPill" type="button" title="检查本地 MUSE2API 服务">
+        <i class="dot"></i><span id="svcText">服务检测中</span>
+      </button>
+      <button class="status-pill" id="authPill" type="button" title="设置 API Key">
+        <i class="dot"></i><span id="authText">Key 未设置</span>
+      </button>
+      <button class="icon-button" id="keyBtn" type="button" title="API Key" aria-label="API Key">⌘</button>
+      <a class="icon-button" href="/admin" target="_blank" rel="noopener" title="MUSE2API 控制台" aria-label="MUSE2API 控制台">⚙</a>
+      <a class="icon-button" href="http://127.0.0.1:17371" target="_blank" rel="noopener" title="无限画布" aria-label="无限画布">◇</a>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <button class="project-switch" id="projectMenuBtn" type="button">
+      <span class="project-avatar">M</span>
+      <span class="project-switch-copy">
+        <span class="eyebrow">当前项目</span>
+        <strong id="projectName">加载中…</strong>
+      </span>
+      <span class="chevron">⌄</span>
+    </button>
+    <div class="quick-actions">
+      <button class="ghost-button" id="libraryBtn" type="button"><span>✦</span> 提示词库</button>
+      <button class="ghost-button" id="guideBtn" type="button"><span>◎</span> 技能指引</button>
+      <button class="ghost-button" id="exportBtn" type="button">导出项目</button>
+      <button class="ghost-button" id="importBtn" type="button">导入项目</button>
+      <input id="importInput" type="file" accept="application/json,.json" hidden>
+    </div>
+  </div>
+
+  <main class="shell">
+    <aside class="shot-rail">
+      <div class="rail-head">
+        <div>
+          <span class="eyebrow">SHOT LIST</span>
+          <strong>镜头</strong>
+        </div>
+        <button class="mini-button primary" id="addShotBtn" type="button" title="新增镜头" aria-label="新增镜头">＋</button>
+      </div>
+      <div class="shot-list" id="shotList"></div>
+      <div class="rail-foot">
+        <div class="rail-tip"><span>10s</span> 单段上限，长片请拆镜承接。</div>
+        <button class="ghost-button full" id="newProjectBtn" type="button">＋ 新建项目</button>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <div class="workspace-head">
+        <div class="shot-heading">
+          <div class="shot-meta"><span id="shotIndex">SHOT 01</span><span class="save-state" id="saveState">已保存</span></div>
+          <input class="shot-title" id="shotTitle" type="text" value="镜头 01" aria-label="镜头名称">
+        </div>
+        <div class="head-actions">
+          <button class="ghost-button" id="duplicateShotBtn" type="button">复制镜头</button>
+          <button class="danger-button" id="deleteShotBtn" type="button">删除</button>
+        </div>
+      </div>
+
+      <div class="work-grid">
+        <div class="main-column">
+          <section class="panel refs-panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">REFERENCE DECK</span>
+                <h2>参考台</h2>
+                <p>图片、视频、音频、文档按顺序进入模型；项目锚点会随每个镜头自动带入。</p>
+              </div>
+              <div class="panel-actions">
+                <span class="budget" id="refBudget">0 / 10 · 0 MB</span>
+                <button class="solid-button small" id="addRefBtn" type="button">＋ 添加素材</button>
+              </div>
+            </div>
+            <div class="dropzone" id="dropZone" tabindex="0" role="button" aria-label="添加参考素材">
+              <input id="fileInput" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.doc,.docx" hidden>
+              <div class="drop-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="drop-copy">
+                <strong>拖入素材，或点击选择</strong>
+                <span>首帧 · 角色锚点 · 风格圣经 · 运镜参考 · 音频情绪 · 剧本</span>
+              </div>
+              <span class="drop-hint">单文件约 ≤ 40 MiB · 总计 ≤ 100 MiB · 最多 10 个</span>
+            </div>
+
+            <div class="ref-section anchors-section" id="anchorZone">
+              <div class="section-line">
+                <div><strong>项目锚点</strong><span>每镜自动带入，适合角色卡与风格圣经</span></div>
+                <button class="link-button" id="addAnchorBtn" type="button">＋ 添加锚点</button>
+              </div>
+              <div class="ref-grid" id="anchorList"></div>
+            </div>
+
+            <div class="ref-section">
+              <div class="section-line">
+                <div><strong>本镜素材</strong><span>只用于当前镜头；可拖动排序</span></div>
+                <span class="section-note" id="shotRefNote">0 个</span>
+              </div>
+              <div class="ref-grid" id="refList"></div>
+            </div>
+          </section>
+
+          <section class="panel prompt-panel">
+            <div class="panel-head">
+              <div>
+                <span class="eyebrow">SHOT DESIGN</span>
+                <h2>镜头设计</h2>
+                <p>六段式拆解，再把参考素材映射成 [图1] / [视频1] / [音频1] 指令。</p>
+              </div>
+              <button class="ghost-button small" id="recomposeBtn" type="button">重新合成</button>
+            </div>
+            <div class="field-grid">
+              <label class="field wide"><span>主体 / 角色</span>
+                <textarea id="fSubject" rows="2" placeholder="谁；年龄、外观、发型、服装、配饰、表情…"></textarea>
+              </label>
+              <label class="field wide"><span>动作 / 叙事</span>
+                <textarea id="fAction" rows="3" placeholder="按时间写动作，例如 0–2s 抬头，2–5s 转身…"></textarea>
+              </label>
+              <label class="field"><span>镜头 / 运镜</span>
+                <textarea id="fCamera" rows="2" placeholder="景别、机位、运动、转场、剪辑点…"></textarea>
+              </label>
+              <label class="field"><span>光线 / 色彩</span>
+                <textarea id="fLight" rows="2" placeholder="时间、光源、色温、对比、质感…"></textarea>
+              </label>
+              <label class="field"><span>风格 / 媒介</span>
+                <textarea id="fStyle" rows="2" placeholder="写实、胶片、动画、手机原相机、平台质感…"></textarea>
+              </label>
+              <label class="field"><span>声音 / 对白</span>
+                <textarea id="fAudio" rows="2" placeholder="环境声、音乐、台词（引号）、音色与语速…"></textarea>
+              </label>
+              <label class="field wide"><span>负面约束</span>
+                <textarea id="fNegative" rows="2" placeholder="换脸、服装变化、手指畸形、字幕、水印…"></textarea>
+              </label>
+            </div>
+            <div class="lock-row">
+              <label class="check"><input id="lockCharacter" type="checkbox" checked><span>角色一致</span></label>
+              <label class="check"><input id="lockStyle" type="checkbox" checked><span>风格一致</span></label>
+              <label class="check"><input id="lockMotion" type="checkbox"><span>运镜参考</span></label>
+              <label class="check"><input id="lockAudio" type="checkbox"><span>音频参考</span></label>
+              <span class="lock-hint">锁定项会写入最终提示词，不会改变素材本身。</span>
+            </div>
+            <label class="final-prompt">
+              <span class="final-label">最终提示词 <em id="promptMode">自动合成</em></span>
+              <textarea id="finalPrompt" rows="11" spellcheck="false" placeholder="填写镜头设计后自动合成；也可以直接手写并提交。"></textarea>
+            </label>
+            <div class="prompt-foot">
+              <span id="promptCount">0 字</span>
+              <div>
+                <button class="link-button" id="copyPromptBtn" type="button">复制提示词</button>
+                <button class="link-button" id="clearPromptBtn" type="button">清空</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="side-column">
+          <section class="panel generate-panel">
+            <div class="generate-head">
+              <div>
+                <span class="eyebrow">GENERATE</span>
+                <h2>生成视频</h2>
+              </div>
+              <span class="tag">MUSE VIDEO</span>
+            </div>
+            <div class="setting-block">
+              <span class="setting-label">时长</span>
+              <div class="segmented" id="durationSeg" role="group" aria-label="视频时长">
+                <button type="button" data-value="5">5s</button>
+                <button type="button" data-value="6">6s</button>
+                <button type="button" data-value="8">8s</button>
+                <button type="button" data-value="10">10s</button>
+              </div>
+            </div>
+            <div class="setting-block">
+              <span class="setting-label">画幅</span>
+              <div class="segmented" id="sizeSeg" role="group" aria-label="视频画幅">
+                <button type="button" data-value="16:9">16:9</button>
+                <button type="button" data-value="9:16">9:16</button>
+                <button type="button" data-value="1:1">1:1</button>
+                <button type="button" data-value="4:3">4:3</button>
+                <button type="button" data-value="3:4">3:4</button>
+              </div>
+            </div>
+            <div class="preflight" id="preflight" aria-live="polite"></div>
+            <button class="generate-button" id="generateBtn" type="button">
+              <span id="generateLabel">生成视频</span>
+              <small id="generateHint">约 60–120 秒</small>
+            </button>
+            <p class="generate-note">提交后任务写入本机数据库；页面刷新会继续轮询。不要重复提交同一镜头。</p>
+          </section>
+
+          <section class="panel jobs-panel">
+            <div class="panel-head compact">
+              <div><span class="eyebrow">OUTPUTS</span><h2>本镜结果</h2></div>
+              <button class="link-button" id="refreshJobsBtn" type="button">刷新</button>
+            </div>
+            <div class="jobs-list" id="jobsList"></div>
+          </section>
+
+          <section class="panel skill-card">
+            <span class="skill-spark">✦</span>
+            <div>
+              <strong>三个 skill 已就位</strong>
+              <p>前期策划 · 提示词 · 本地生成编排</p>
+            </div>
+            <button class="link-button" id="skillBtn" type="button">查看</button>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog class="modal compact-modal" id="keyDialog">
+  <form method="dialog" class="modal-card" id="keyForm">
+    <div class="modal-head">
+      <div><span class="eyebrow">AUTH</span><h2>连接本地 MUSE2API</h2></div>
+      <button class="icon-button close" type="button" data-close="keyDialog" aria-label="关闭">×</button>
+    </div>
+    <p class="modal-lead">Key 只保存在本机浏览器，与 <a href="/admin" target="_blank" rel="noopener">管理控制台</a>共用。</p>
+    <label class="field"><span>API Key</span><input id="keyInput" type="password" autocomplete="off" placeholder="m2a_…"></label>
+    <div class="modal-actions">
+      <button class="ghost-button" type="button" data-close="keyDialog">取消</button>
+      <button class="solid-button" id="saveKeyBtn" type="submit">保存并检测</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="libraryDialog">
+  <div class="modal-card library-modal">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow">PROMPT LIBRARY</span>
+        <h2>Muse 视频提示词库</h2>
+      </div>
+      <div class="modal-head-actions">
+        <span class="source-badge">205 条 · CC BY 4.0</span>
+        <button class="icon-button close" type="button" data-close="libraryDialog" aria-label="关闭">×</button>
+      </div>
+    </div>
+    <div class="library-toolbar">
+      <input id="libSearch" type="search" placeholder="搜索标题、提示词、作者…" autocomplete="off">
+      <select id="libCategory"><option value="">全部分类</option></select>
+      <span id="libCount" class="muted">加载中…</span>
+    </div>
+    <div class="library-layout">
+      <div class="library-results" id="libList"></div>
+      <article class="library-detail" id="libDetail">
+        <div class="empty-state">
+          <span>✦</span>
+          <strong>选一条提示词</strong>
+          <p>可以查看全文、复制，或直接插入当前镜头。</p>
+        </div>
+      </article>
+    </div>
+    <div class="library-foot">
+      来源：<a href="https://github.com/apimodels/muse-video-prompts" target="_blank" rel="noopener">apimodels/muse-video-prompts</a>
+      · 作者与原文链接保留在每条详情中；第三方内容权利归原作者。
+    </div>
+  </div>
+</dialog>
+
+<dialog class="modal" id="guideDialog">
+  <div class="modal-card guide-modal">
+    <div class="modal-head">
+      <div><span class="eyebrow">WORKFLOW</span><h2>技能与制作流程</h2></div>
+      <button class="icon-button close" type="button" data-close="guideDialog" aria-label="关闭">×</button>
+    </div>
+    <div class="guide-grid">
+      <section>
+        <h3>已安装到项目</h3>
+        <div class="skill-list">
+          <article><span class="skill-index">01</span><div><strong>muse-video-preproduction</strong><p>需求、剧本、美术、分镜、声音、Creative Package。来自 LuoJiangYong/muse-video-skill（MIT）。</p></div></article>
+          <article><span class="skill-index">02</span><div><strong>muse-video-prompt</strong><p>六段式提示词、单段生成、长片拼接、抽帧自查。来自 masonmosen/muse-video-prompt-skill（MIT）。</p></div></article>
+          <article><span class="skill-index">03</span><div><strong>muse-reference-studio</strong><p>本项目编排层：把策划、提示词、多模态参考、本地生成和验证串成一条线。</p></div></article>
+          <article><span class="skill-index">04</span><div><strong>muse-canvas-studio</strong><p>无限画布协作：镜头分组、项目锚点、导出项目包、生成后回推结果节点。</p></div></article>
+        </div>
+      </section>
+      <section>
+        <h3>一次完整生产</h3>
+        <ol class="workflow-list">
+          <li><b>剧本与分镜</b><span>让 Codex 用 muse-video-preproduction 输出剧本、分镜表和每镜提示词，先不生成。</span></li>
+          <li><b>画布搭景</b><span>组外放角色/场景/风格锚点；一个「镜头01 …」分组对应一镜，组内放素材和提示词文本。</span></li>
+          <li><b>导出项目包</b><span>Codex 运行 muse_canvas.py export，把画布变成 project.json、refs/ 和 shots/。</span></li>
+          <li><b>检查与定稿</b><span>用 project show 核对镜头数、参考顺序和 [图N] 编号，再写最终提示词。</span></li>
+          <li><b>逐镜生成</b><span>先 dry-run，确认后提交；一次只跑一镜，任务超时只按 task id 查询，不重复提交。</span></li>
+          <li><b>验收与回推</b><span>ffprobe + 抽帧 + 人工终验；通过后 push 回画布，作为下一镜参考。</span></li>
+          <li><b>长片交付</b><span>统一转码后 concat；每个接缝前后抽帧检查，最后交付 final.mp4。</span></li>
+        </ol>
+      </section>
+      <section>
+        <h3>Codex CLI 入口</h3>
+        <pre class="code-block">.venv\Scripts\python.exe tools\muse_canvas.py doctor
+.venv\Scripts\python.exe tools\muse_canvas.py export --slug demo --duration 10 --size 9:16 --force
+.venv\Scripts\python.exe tools\muse_studio.py project show demo
+.venv\Scripts\python.exe tools\muse_studio.py project video demo --shot 1 --dry-run</pre>
+        <p class="muted">生成前先运行 <code>start.ps1</code>。真实提交必须由你明确确认，CLI 与网页共用同一个本地 MUSE2API 和账号池。</p>
+      </section>
+      <section>
+        <h3>参考预算</h3>
+        <div class="budget-grid">
+          <div><b>10</b><span>最多素材</span></div>
+          <div><b>40 MiB</b><span>单个上限</span></div>
+          <div><b>100 MiB</b><span>总量上限</span></div>
+          <div><b>10s</b><span>单段上限</span></div>
+        </div>
+        <p class="muted">Muse 的结果会落盘到 <code>data/media/</code>；本工作台用浏览器 IndexedDB 保存参考与镜头结构。</p>
+      </section>
+    </div>
+    <div class="guide-foot">
+      <span>完整流程：<code>docs/PLAYBOOK.md</code> · 功能说明：<code>docs/MUSE-STUDIO.md</code></span>
+      <button class="solid-button" id="copyAgentBriefBtn" type="button">复制给 Codex 的任务模板</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="modal compact-modal" id="projectsDialog">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div><span class="eyebrow">PROJECTS</span><h2>项目</h2></div>
+      <button class="icon-button close" type="button" data-close="projectsDialog" aria-label="关闭">×</button>
+    </div>
+    <div id="projectList" class="project-list"></div>
+    <div class="modal-actions">
+      <button class="ghost-button" type="button" data-close="projectsDialog">关闭</button>
+      <button class="solid-button" id="dialogNewProjectBtn" type="button">＋ 新建项目</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="modal preview-modal" id="previewDialog">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div><span class="eyebrow">PREVIEW</span><h2 id="previewTitle">素材预览</h2></div>
+      <button class="icon-button close" type="button" data-close="previewDialog" aria-label="关闭">×</button>
+    </div>
+    <div id="previewBody" class="preview-body"></div>
+  </div>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

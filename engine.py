@@ -1248,6 +1248,41 @@ class MuseEngine:
             return "error"
 
     # ---------------- 等待生成 ----------------
+    # Muse 的页面底部还包含左侧会话列表和右侧项目日志，历史摘要里完全可能
+    # 出现“额度不足”。额度/拒答只能看当前会话气泡或真正的浮层通知，
+    # 绝不能扫描整页 body 文本。
+    _NOTICE_JS = r"""
+    (function(){
+      var out=[];
+      var els=document.querySelectorAll(
+        '[role="alert"],[role="dialog"],[role="status"],[data-sonner-toast],' +
+        '[data-radix-toast],[data-testid*="toast"],[class*="toast"],' +
+        '[class*="Toast"],[class*="notification"],[class*="Notification"]');
+      for(var i=0;i<els.length;i++){
+        var el=els[i];
+        var r=el.getBoundingClientRect();
+        var cs=getComputedStyle(el);
+        if(r.width<2||r.height<2||cs.display==='none'
+           ||cs.visibility==='hidden'||cs.opacity==='0') continue;
+        if(el.closest('aside,nav,header,[class*="sidebar"],[class*="side-bar"],[class*="history"]')) continue;
+        var t=(el.innerText||'').trim();
+        if(t) out.push(t.slice(0,800));
+      }
+      return JSON.stringify(out);
+    })()
+    """
+
+    def _visible_notices(self) -> list[str]:
+        """当前页面真正可见的 toast/对话框文本（排除侧栏/历史）。"""
+        try:
+            raw = self.page.js(self._NOTICE_JS)
+            data = json.loads(raw) if raw else []
+            if not isinstance(data, list):
+                return []
+            return [str(t).strip() for t in data if str(t).strip()]
+        except Exception:  # noqa: BLE001
+            return []
+
     def _last_attachment(self) -> dict | None:
         atts = self.attachments()
         return atts[-1] if atts else None
@@ -1273,8 +1308,10 @@ class MuseEngine:
 
     def _wait_attachment(self, baseline_src: str, timeout: int, expect: str,
                          on_progress=None, base_agent_cnt: int = 0,
-                         base_att_cnt: int = 0, stop_event=None, baseline_sources=None) -> dict | None:
+                         base_att_cnt: int = 0, stop_event=None, baseline_sources=None,
+                         base_notices=None) -> dict | None:
         baseline_sources = set(baseline_sources or ()) | {baseline_src}
+        base_notices = set(base_notices or ())
         deadline = time.time() + timeout
         t_start = time.time()
         stable_src, stable_n = "", 0
@@ -1340,6 +1377,7 @@ class MuseEngine:
             cur_txt = ""
             has_stop = False
             tail = ""
+            notice = ""
             try:
                 st_raw = self.page.js("""(function(){
                     var bs=[].slice.call(document.querySelectorAll('div[class*="hatch-chat-groupable-bubble"]'))
@@ -1349,13 +1387,39 @@ class MuseEngine:
                         || document.querySelector('button[aria-label*="Stop" i]')
                         || document.querySelector('button[aria-label*="停止"]'));
                     var tail = document.body ? (document.body.innerText||'').slice(-1200) : '';
+                    var notices = [];
+                    var cands = document.querySelectorAll(
+                        '[role="alert"],[role="dialog"],[role="status"],[data-sonner-toast],' +
+                        '[data-radix-toast],[data-testid*="toast"],[class*="toast"],' +
+                        '[class*="Toast"],[class*="notification"],[class*="Notification"]');
+                    for(var i=0;i<cands.length;i++){
+                        var el=cands[i];
+                        var r=el.getBoundingClientRect();
+                        var cs=getComputedStyle(el);
+                        if(r.width<2||r.height<2||cs.display==='none'
+                           ||cs.visibility==='hidden'||cs.opacity==='0') continue;
+                        if(el.closest('aside,nav,header,[class*="sidebar"],[class*="side-bar"],[class*="history"]')) continue;
+                        var nt=(el.innerText||'').trim();
+                        if(nt) notices.push(nt.slice(0,800));
+                    }
                     return JSON.stringify({cnt: bs.length, txt: lastTxt, stop: hasStop, tail: tail,
+                        notices: notices,
                         path: location.pathname || '', href: location.href || ''});
                 })()""")
                 st = json.loads(st_raw) if st_raw else {}
             except Exception:
                 st = {}
             tail = st.get("tail") or ""
+            raw_notices = st.get("notices") or []
+            new_notices = []
+            if isinstance(raw_notices, list):
+                seen_notices = set()
+                for item in raw_notices:
+                    clean = str(item).strip()
+                    if clean and clean not in base_notices and clean not in seen_notices:
+                        seen_notices.add(clean)
+                        new_notices.append(clean)
+            notice = "\n".join(new_notices)
             cur_cnt = int(st.get("cnt") or 0)
             cur_txt = st.get("txt") or ""
             has_stop = bool(st.get("stop"))
@@ -1388,7 +1452,12 @@ class MuseEngine:
                 elif unsent and elapsed > 60.0:
                     raise MuseGenerationError("提示词没有发出去（%s 仍在输入框里），终止等待并换号重试" % unsent)
 
-            if re.search(r"额度不足|积分不足|out of credits|达到上限|token limit", tail, re.I):
+            quota_source = "\n".join(x for x in (
+                cur_txt if (cur_cnt > base_agent_cnt and not has_stop) else "",
+                notice,
+            ) if x)
+            if re.search(r"额度不足|积分不足|out of credits|达到上限|token limit",
+                         quota_source, re.I):
                 raise MuseGenerationError("账号额度不足")
             # A Stop button is also shown for messages never acknowledged by the gateway.
             if elapsed > 30.0 and cur_cnt == base_agent_cnt and re.search(
@@ -1397,7 +1466,7 @@ class MuseEngine:
                     "提示词未成功送达后端（Still sending / Delivery not confirmed），终止等待并重试")
 
             refusal_source = cur_txt if cur_cnt > base_agent_cnt else (
-                tail if seen_stop and not has_stop and elapsed > 20.0 else "")
+                notice if seen_stop and not has_stop and elapsed > 20.0 else "")
             refusal = self._media_refusal_text(refusal_source, expect)
             if refusal and not has_stop and len(atts) <= base_att_cnt:
                 if refusal == refusal_last:
@@ -2059,6 +2128,7 @@ class MuseEngine:
         base = atts_before[-1] if atts_before else {}
         baseline_src = base.get("src") or ""
         base_agent_cnt = self._agent_count()
+        base_notices = set(self._visible_notices())
         if time.monotonic() >= deadline:
             raise MuseGenerationError("任务准备超时，已停止发送")
         if self._send(prompt) not in ("clicked", "enter-sent"):
@@ -2071,7 +2141,8 @@ class MuseEngine:
             att = self._wait_attachment(
                 baseline_src, max(0, deadline - time.monotonic()), expect, on_progress=on_progress,
                 base_agent_cnt=base_agent_cnt, base_att_cnt=len(atts_before),
-                stop_event=stop_event, baseline_sources=baseline_sources
+                stop_event=stop_event, baseline_sources=baseline_sources,
+                base_notices=base_notices
             )
             if not att:
                 self._debug_dump("no-attachment")
