@@ -121,7 +121,7 @@ Windows 用根目录的 `start.bat` 启动画布。其他平台可从仓库根�
 
 ## 相关文档
 
-- [`README.md`](README.md) — MUSE2API 本体、部署、API 参考
+- QmMuseStudio 项目介绍、快速安装和首次使用。[简体中文](README.md) · [English](README.en.md)
 - [`docs/MUSE-STUDIO.md`](docs/MUSE-STUDIO.md) — 工作台与 CLI 完整参考
 - [`docs/PLAYBOOK.md`](docs/PLAYBOOK.md) — 从剧本到成片的 13 步流程
 - [`AGENTS.md`](AGENTS.md) — 红线

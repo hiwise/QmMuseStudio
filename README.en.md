@@ -41,14 +41,13 @@ npx -y @basketikun/infinite-canvas@latest serve --data-dir ./canvas-data --port 
 | `tools/muse_canvas.py` | Moves shot groups and reference assets between an open canvas and a project package, then pushes the results back to the canvas. |
 | `.agents/skills/` | Bundles four skills for preproduction, prompt writing, generation in the local studio, and canvas collaboration. |
 
-Run the CLI with the project’s virtual environment. Use `.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on macOS and Linux. Start with `tools/muse_studio.py doctor --json` and use `video --dry-run` to validate a shot before submission. Generate project anchor images with the local `muse-image` model. Ask the user to confirm before submitting a paid video task, and use the original task ID to check a timed-out request. [Project instructions (Chinese)](AGENTS.md)
+Run the CLI with the project’s virtual environment. Use `.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on macOS and Linux. Start with `tools/muse_studio.py doctor --json` and use `video --dry-run` to validate a shot before submission. Generate project anchor images with the local `muse-image` model. Get explicit confirmation from the user before submitting a video generation task. Use the original task ID to check a timed-out request. [Project instructions (Chinese)](AGENTS.md)
 
 ## Documentation
 
 - One-click setup and a first-project walkthrough. [Setup tutorial v3 (Chinese)](docs/tutorials/QmMuseStudio-从零搭建教程-v3.md)
 - Workbench, CLI, and canvas commands. [Reference Studio guide (Chinese)](docs/MUSE-STUDIO.md)
 - Project workflow from script to finished video. [Production playbook (Chinese)](docs/PLAYBOOK.md)
-- Gateway deployment, API examples, and configuration. [Chinese README](README.md)
 
 ## Open-source acknowledgments
 
@@ -63,3 +62,7 @@ Thanks to the maintainers and contributors of the projects below. QmMuseStudio p
 | [muse-video-prompts](https://github.com/apimodels/muse-video-prompts) | 205 example video prompts bundled in the studio | CC BY 4.0 |
 
 [Project license](LICENSE) · [Third-party notices (Chinese)](THIRD_PARTY_NOTICES.md) · [Prompt library license](vendor/muse-video-prompts/LICENSE)
+
+## Questions and feedback
+
+If you run into an issue, feel free to follow me on X and reach out with questions or feedback. [X · @hiwise_aigc](https://x.com/hiwise_aigc)
