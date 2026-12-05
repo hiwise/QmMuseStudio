@@ -28,7 +28,7 @@ def local(raw, write=False):
     path = (ROOT / raw).resolve()
     bound = ROOT / "deliverable" if write else ROOT
     relative = path.relative_to(bound)
-    if not relative.parts or ".git" in relative.parts:
+    if not relative.parts or any(part.casefold() == ".git" for part in relative.parts):
         raise ValueError("Only files inside the checkout, excluding Git metadata, are accessible")
     return path
 

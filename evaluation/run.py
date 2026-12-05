@@ -118,7 +118,9 @@ def codex(cwd, model, sandbox, prompt, path, last, seconds, python=None):
     if python:
         server_args = [str(HERE / "checkout_tools.py"), str(cwd), python]
         cmd.extend(["-c", "mcp_servers.checkout.command=" + json.dumps(sys.executable),
-                    "-c", "mcp_servers.checkout.args=" + json.dumps(server_args)])
+                    "-c", "mcp_servers.checkout.args=" + json.dumps(server_args),
+                    "-c", 'mcp_servers.checkout.default_tools_approval_mode="approve"',
+                    "-c", "mcp_servers.checkout.required=true"])
         prompt += "\n\n本实验使用 checkout 工具读取及编辑样本，使用 checkout.dry_run 做预检。所有操作均使用 checkout 工具。"
     cmd.append("-")
     env = {k: v for k, v in os.environ.items() if not (
