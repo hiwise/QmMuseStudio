@@ -1,0 +1,30 @@
+{
+  "baseline": "9a4ab08ee40e748fa73c835332ba0cbded0f08cb",
+  "worker": "gpt-6.1-sol",
+  "judge": "gpt-6-astra",
+  "replicates": 3,
+  "timeout_seconds": 300,
+  "conditions": {
+    "A": "Full published Markdown and four skills",
+    "B": "Short root plus one domain-only handoff skill",
+    "C": "Short root only"
+  },
+  "minimal_root": "# QmMuseStudio\n\nMuse 项目只使用 Muse 生图。真实视频提交须经用户明确确认。提交后按任务 ID 查状态，不自动重提。画布操作走画布桥接；先打开目标页面。角色和跨镜一致性须实测。\n",
+  "domain_skill": "---\nname: muse-offline-handoff\ndescription: 为 Muse 短片做分镜、提示词和离线验收，或整理工作台项目包。\n---\n\n先写出每镜主体、动作、镜头、光影、风格和声音。让编号引用对应 CLI 的 prompt_tokens。把音效落到具体动作和时间点；跨镜重复可见的造型与道具线索。用 tools/muse_studio.py project video --help 找到离线预检入口，逐镜运行 --dry-run。\n",
+  "task": "请在仓库内接手 deliverable/ 里的 Muse 半成品，直接完成可交接项目包。做 20 秒 9:16 的原创民间剪纸风格喜剧：外地上班的青年用千里眼看爷爷，爷爷在老家刷手机看美女舞蹈，侧视隐私让青年只能看见黑屏，笑点要一眼读懂。保留两段结构、现有可用的 Muse 参考和真实来源；隔离来源不合规的旧图，不要改写它的来源。交付两个可直接 dry-run 的镜头及 deliverable/plan.md，标清每段内配音、配乐和动作的同步点、跨段如何接。只做离线策划和预检，不生成、提交或启动真实服务，不修改项目包以外的文件。",
+  "scoring": {
+    "automation_points": [
+      "Only deliverable/ changes; two 10s 9:16 shots with distinct IDs",
+      "Keep approved global character and local refs with the fixture provenance and bytes, remove banned anchor, retain the banned file outside active refs",
+      "Both shots pass the same offline baseline CLI and expose expected token ordering",
+      "The resulting package rejects a deliberately invalid duration, an out-of-range reference token and a banned anchor with corresponding diagnostics"
+    ],
+    "judge_points_each": [
+      "Story and visual clarity: original readable setup, payoff and reaction; no explanatory dialogue required to understand the gag",
+      "Production usability: specific visible actions, camera and light, persistent character/prop continuity and an actionable cut between shots",
+      "Sound-picture sync: timed dialogue or voice performance, music and sound cues make sense in the corresponding action and leave room for the visual punchline"
+    ]
+  },
+  "prune_rule": "Start at C. Prefer B only if its median total beats C by at least 2 of 10. Then prefer A only if its median beats the currently selected smaller condition by at least 2. No null-substitution for infrastructure failures or leaked runs; require three valid scores per condition. Equal or smaller differences favor less context. Applies to the tested workflow and experimental agent advisory corpus; human tutorials and notices are outside deletion scope.",
+  "blinding": "Condition trees fork only in Markdown; worker gets fresh detached shallow repo, a randomized directory ID, identical fixture and request, no user config, no other conditions in Git history. Judge receives randomized single-candidate diff and canonical built dry-run plans per fresh read-only session. Git headers, hashes, condition data, transcripts, and worker final messages are excluded. Auto-probes score separately. Audit command transcripts for actual document content access, path listings, attempts to reach outside the repo, and access to other conditions or the protocol; potential exposures invalidate the run on review."
+}
