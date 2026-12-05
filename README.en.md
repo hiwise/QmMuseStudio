@@ -44,7 +44,7 @@ Run the CLI with the project’s virtual environment. Use `.venv\Scripts\python.
 
 ## Documentation
 
-- One-click setup and a first-project walkthrough. [Setup tutorial v3 (Chinese)](docs/tutorials/QmMuseStudio-从零搭建教程-v3.md)
+- One-click setup and first-run configuration. [Agent setup reference (Chinese)](AGENT-SETUP.md)
 - Workbench, CLI, and canvas commands. [Reference Studio guide (Chinese)](docs/MUSE-STUDIO.md)
 - Project workflow from script to finished video. [Production playbook (Chinese)](docs/PLAYBOOK.md)
 

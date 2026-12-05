@@ -44,7 +44,7 @@ npx -y @basketikun/infinite-canvas@latest serve --data-dir ./canvas-data --port 
 
 ## 相关文档
 
-- 一键安装和首个项目实操。[从零搭建教程 v3](docs/tutorials/QmMuseStudio-从零搭建教程-v3.md)
+- 一键安装和首次使用配置。[Harness 安装说明](AGENT-SETUP.md)
 - 工作台、CLI 和画布命令。[全能参考工作台指南](docs/MUSE-STUDIO.md)
 - 从剧本到成片的完整流程。[制作实战手册](docs/PLAYBOOK.md)
 

@@ -79,3 +79,6 @@ canvas-data/*
 
 # MUSE2API browser profiles (contain muse.ai session cookies)
 data/profiles/
+
+# Local tutorials
+/docs/tutorials/

@@ -75,7 +75,7 @@ python bootstrap.py --start --json
 **必须有 Node + 画布页面在浏览器里打开**：`python tools/muse_canvas.py export | push | import | delete`。
 画布桥接靠本机回环 + Origin/Referer 同源，**跨机或经反向代理会 403**，这是架构约束，配置改不了。
 
-Windows 用根目录的 `start.bat` 启动画布。其他平台可从仓库根目录运行 `npx -y @basketikun/infinite-canvas@latest serve --data-dir ./canvas-data --port 17371`。 [从零搭建教程 v3](docs/tutorials/QmMuseStudio-从零搭建教程-v3.md)
+Windows 用根目录的 `start.bat` 启动画布。其他平台可从仓库根目录运行 `npx -y @basketikun/infinite-canvas@latest serve --data-dir ./canvas-data --port 17371`。 [画布使用说明](canvas-data/README.md)
 
 ## 必须由人完成的步骤（agent 无法自动完成）
 

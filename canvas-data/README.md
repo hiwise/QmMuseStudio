@@ -37,7 +37,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 
 - `/readyz` 显示 `ready` 时，网关已有启用的账号。
 - 在浏览器打开具体画布后，用 `muse_canvas.py doctor --json` 检查画布连接。
-- 首次使用请按 [完整安装教程](../docs/tutorials/QmMuseStudio-从零搭建教程-v3.md) 配置账号和启动服务。
+- 首次使用请按 [Harness 安装说明](../AGENT-SETUP.md) 配置账号和启动服务。
 
 注意：muse2api 抓到的页面文本里同时包含左侧会话列表和右侧项目日志。历史
 摘要里可能出现“额度不足”，但它不代表当前生成失败。`engine.py` 的额度判断

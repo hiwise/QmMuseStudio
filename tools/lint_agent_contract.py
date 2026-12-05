@@ -7,8 +7,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_BUDGET = 242
 CURRENT_DOCS = ("README.md", "README.en.md", "AGENT-SETUP.md", "canvas-data/README.md",
-                "docs/MUSE-STUDIO.md", "docs/PLAYBOOK.md",
-                "docs/tutorials/QmMuseStudio-从零搭建教程-v3.md")
+                "docs/MUSE-STUDIO.md", "docs/PLAYBOOK.md")
 MARKDOWN_LINK = re.compile(r"!?\[[^\]\n]+\]\((<[^>\n]+>|[^)\n]+)\)")
 SECTIONS = {
     "README.md": (
