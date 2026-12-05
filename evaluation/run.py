@@ -110,11 +110,17 @@ def codex_command():
     return ["codex"]
 
 
-def codex(cwd, model, sandbox, prompt, path, last, seconds):
+def codex(cwd, model, sandbox, prompt, path, last, seconds, python=None):
     cmd = [*codex_command(), "--ask-for-approval", "never", "exec", "--ignore-user-config", "--ignore-rules",
            "--ephemeral", "--sandbox", sandbox, "-c", "sandbox_workspace_write.network_access=false",
-           "-c", 'model_reasoning_effort="low"', "--skip-git-repo-check", "--json", "-m", model,
-           "-o", str(last), "-"]
+           "-c", 'model_reasoning_effort="low"', "-c", 'web_search="disabled"',
+           "--skip-git-repo-check", "--json", "-m", model, "-o", str(last)]
+    if python:
+        server_args = [str(HERE / "checkout_tools.py"), str(cwd), python]
+        cmd.extend(["-c", "mcp_servers.checkout.command=" + json.dumps(sys.executable),
+                    "-c", "mcp_servers.checkout.args=" + json.dumps(server_args)])
+        prompt += "\n\n本实验使用 checkout 工具读取及编辑样本，使用 checkout.dry_run 做预检。所有操作均使用 checkout 工具。"
+    cmd.append("-")
     env = {k: v for k, v in os.environ.items() if not (
         k.startswith("CODEX_") or k.endswith("_API_KEY") or k in {"GH_TOKEN", "GITHUB_TOKEN"})}
     env.update(CODEX_INTERNAL_ORIGINATOR_OVERRIDE="codex_cli_rs", PYTHONUTF8="1", MUSE2API_KEY="",
@@ -128,7 +134,7 @@ def codex(cwd, model, sandbox, prompt, path, last, seconds):
             return 124
 
 
-def worker(out, spec, seed):
+def worker(out, spec, seed, python):
     identifier = spec["id"]
     repo = out / "runs" / identifier
     repo.mkdir()
@@ -137,9 +143,9 @@ def worker(out, spec, seed):
     git(repo, "checkout", "-q", "--detach", "FETCH_HEAD")
     if git(repo, "status", "--porcelain") or git(repo, "rev-list", "--count", "HEAD").strip() != "1":
         raise RuntimeError("Evaluation checkout must be clean with one commit")
-    result = codex(repo, PROTOCOL["worker"], "workspace-write", PROTOCOL["task"],
+    result = codex(repo, PROTOCOL["worker"], "read-only", PROTOCOL["task"],
                    out / "transcripts" / f"{identifier}.jsonl", out / "transcripts" / f"{identifier}.last.txt",
-                   PROTOCOL["timeout_seconds"])
+                   PROTOCOL["timeout_seconds"], python)
     return identifier, result
 
 
@@ -191,7 +197,7 @@ def probe(repo, python):
             stress.append((result.returncode, "5/6/8/10" in result.stderr))
             manifest_path.write_bytes(original_manifest)
             result = dry(1, "--prompt", "Use 图91 as the opening image.")
-            stress.append((result.returncode, "图91" in result.stderr))
+            stress.append((result.returncode, "需要 91 个" in result.stderr))
             manifest = json.loads(original_manifest)
             (root / "refs/.probe-legacy.png").write_bytes(PNG)
             manifest["anchors"].append({**BAD, "file": "refs/.probe-legacy.png"})
@@ -268,7 +274,7 @@ def main():
     dump(out / "assignment.json", specs)
     print("FROZEN", hashlib.sha256((HERE / "protocol.json").read_bytes()).hexdigest(), flush=True)
     with concurrent.futures.ThreadPoolExecutor(args.workers) as pool:
-        futures = [pool.submit(worker, out, spec, seed) for spec in specs]
+        futures = [pool.submit(worker, out, spec, seed, args.python) for spec in specs]
         returns = {}
         for future in concurrent.futures.as_completed(futures):
             identifier, code = future.result()
