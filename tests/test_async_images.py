@@ -193,6 +193,7 @@ async def check(source, home):
 
         response = await client.post("/v1/videos", json={
             "prompt": "animate two references", "duration": 6,
+            "confirm_submit": True,
             "images": ["data:image/png;base64,c3RhcnQ=", "data:image/png;base64,c3R5bGU="]})
         assert response.status_code == 200
         video_id = response.json()["task_id"]
@@ -220,6 +221,7 @@ async def check(source, home):
             assert response.status_code == 400, (bad, response.status_code, response.body)
         video_bad = await client.post("/v1/videos", json={
             "prompt": "conflicting video references", "image": "data:image/png;base64,eA==",
+            "confirm_submit": True,
             "images": ["data:image/png;base64,eQ=="]})
         assert video_bad.status_code == 400
         for bad in [

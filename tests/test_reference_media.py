@@ -78,13 +78,13 @@ with tempfile.TemporaryDirectory() as home:
     expect_error(lambda: norm(data_url("video/mp4", mp4(130))), app.MuseGenerationError, "120 秒")
     print("PASS: sniffing, MIME aliases, unsupported types and video duration limit")
 
-    req = app.VideoRequest(prompt="x", images=["img"], videos=[{"video_url": "vid"}],
+    req = app.VideoRequest(prompt="x", confirm_submit=True, images=["img"], videos=[{"video_url": "vid"}],
                            audios=[{"url": "aud"}])
     assert app._video_references(req) == ["img", "vid", "aud"]
-    expect_error(lambda: app._video_references(app.VideoRequest(prompt="x", videos=[{}])),
+    expect_error(lambda: app._video_references(app.VideoRequest(prompt="x", confirm_submit=True, videos=[{}])),
                  app.HTTPException, "videos[0]")
     expect_error(lambda: app._video_references(app.VideoRequest(
-        prompt="x", images=["a"] * 6, videos=["b"] * 5)), app.HTTPException, "最多 10 个")
+        prompt="x", confirm_submit=True, images=["a"] * 6, videos=["b"] * 5)), app.HTTPException, "最多 10 个")
 
     prepared = app._prepare_reference_images([
         data_url("image/png", b"png"), data_url("video/mp4", mp4(4)), data_url("audio/wav", WAV)])
@@ -93,25 +93,25 @@ with tempfile.TemporaryDirectory() as home:
     prompt = app.build_video_prompt(req, kinds)
     assert "1 张图片、1 段视频、1 段音频" in prompt and "第一张" not in prompt
     assert "附件对照：[图1] 是第 1 个附件（图片），[视频1] 是第 2 个附件（视频），[音频1] 是第 3 个附件（音频）" in prompt
-    tokens = app.build_video_prompt(app.VideoRequest(prompt="[图2] 走进 [图1]", images=["a", "b"]), ["image", "image"])
+    tokens = app.build_video_prompt(app.VideoRequest(prompt="[图2] 走进 [图1]", confirm_submit=True, images=["a", "b"]), ["image", "image"])
     assert "[图2] 是第 2 个附件（图片）" in tokens and "未说明时以第一张" in tokens
-    plain = app.build_video_prompt(app.VideoRequest(prompt="x", images=["a", "b"]), ["image", "image"])
+    plain = app.build_video_prompt(app.VideoRequest(prompt="x", confirm_submit=True, images=["a", "b"]), ["image", "image"])
     assert "附件对照" not in plain and "以第一张作为主要起始画面" in plain
-    two_videos = app.build_video_prompt(app.VideoRequest(prompt="x", videos=["a", "b"]), ["video", "video"])
+    two_videos = app.build_video_prompt(app.VideoRequest(prompt="x", confirm_submit=True, videos=["a", "b"]), ["video", "video"])
     assert "[视频2] 是第 2 个附件（视频）" in two_videos
-    assert "图生视频" not in app.build_video_prompt(app.VideoRequest(prompt="x", videos=["v"], size="16:9"), ["video"])
-    assert "图生视频" in app.build_video_prompt(app.VideoRequest(prompt="x", image="i", size="16:9"))
-    video_only = app.build_video_prompt(app.VideoRequest(prompt="x", videos=["v"]), ["video"])
+    assert "图生视频" not in app.build_video_prompt(app.VideoRequest(prompt="x", confirm_submit=True, videos=["v"], size="16:9"), ["video"])
+    assert "图生视频" in app.build_video_prompt(app.VideoRequest(prompt="x", confirm_submit=True, image="i", size="16:9"))
+    video_only = app.build_video_prompt(app.VideoRequest(prompt="x", confirm_submit=True, videos=["v"]), ["video"])
     assert "1 段视频" in video_only and "第一张图片" not in video_only
     for size, marker in (("1:1", "1:1正方形"), ("4:3", "4:3比例"), ("3:4", "3:4竖向")):
-        sized = app.build_video_prompt(app.VideoRequest(prompt="x", size=size))
+        sized = app.build_video_prompt(app.VideoRequest(prompt="x", confirm_submit=True, size=size))
         assert marker in sized, (size, sized)
     image_prompt = app.build_image_prompt(app.ImageRequest(prompt="x", videos=["v"]), ["video"])
     assert "1 段视频" in image_prompt and "纯净画面" not in image_prompt
     assert "[视频1] 是第 1 个附件（视频）" in image_prompt
     image_tokens = app.build_image_prompt(app.ImageRequest(prompt="[图1] 穿上 [图2] 的衣服", images=["a", "b"]), ["image", "image"])
     assert "附件对照：[图1] 是第 1 个附件（图片），[图2] 是第 2 个附件（图片）" in image_tokens
-    legacy = app.build_video_prompt(app.VideoRequest(prompt="x", image="i"))
+    legacy = app.build_video_prompt(app.VideoRequest(prompt="x", confirm_submit=True, image="i"))
     assert "第一帧参考图" in legacy
     print("PASS: ordered media fields, count limit and media-aware prompts")
 

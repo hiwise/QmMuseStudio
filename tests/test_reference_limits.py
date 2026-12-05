@@ -41,8 +41,8 @@ with tempfile.TemporaryDirectory() as home:
             raise AssertionError("invalid image references were silently accepted")
 
     for request in [
-        app.VideoRequest(prompt="x", images=[{}]),
-        app.VideoRequest(prompt="x", image="old", images=["new"]),
+        app.VideoRequest(prompt="x", confirm_submit=True, images=[{}]),
+        app.VideoRequest(prompt="x", confirm_submit=True, image="old", images=["new"]),
     ]:
         try:
             app._video_references(request)

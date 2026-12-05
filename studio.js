@@ -624,6 +624,7 @@ function jobStatusLabel(status) {
   if (COMPLETE_STATES.has(status)) return "完成";
   if (status === "failed") return "失败";
   if (status === "cancelled") return "已取消";
+  if (status === "unknown") return "状态未知";
   if (status === "poll_error") return "查询异常";
   if (status === "queued") return "排队中";
   if (status === "processing") return "生成中";
@@ -1033,6 +1034,8 @@ async function generateVideo() {
     toast("本镜已有任务在运行，不要重复提交", "warn");
     return;
   }
+  const confirmSubmit = window.confirm("确认提交真实视频任务并消耗 Muse 额度？提交后不会自动重试。");
+  if (!confirmSubmit) return;
   const refs = orderedRefs();
   if (refs.length > MAX_REFS) {
     toast(`参考素材最多 ${MAX_REFS} 个`, "warn");
@@ -1065,6 +1068,7 @@ async function generateVideo() {
       prompt,
       duration: Number(shot.settings.duration) || 5,
       size: shot.settings.size || "16:9",
+      confirm_submit: true,
       images: payloadRefs
     };
     const created = await api("/v1/videos", { method: "POST", body: JSON.stringify(body) });
@@ -1116,7 +1120,7 @@ async function pollJob(taskId, announce) {
       job.resultUrl = result.url || state.url || job.resultUrl || "";
       job.bytes = result.bytes || job.bytes || 0;
       job.finishedAt = now();
-    } else if (job.status === "failed" || job.status === "cancelled") {
+    } else if (job.status === "failed" || job.status === "cancelled" || job.status === "unknown") {
       job.error = state.error || "Muse 视频生成失败";
       job.finishedAt = now();
     }
@@ -1131,7 +1135,7 @@ async function pollJob(taskId, announce) {
       if (announce) toast("视频生成完成：" + (job.resultUrl ? "可播放/下载" : "未返回 URL"), job.resultUrl ? "ok" : "warn");
       return;
     }
-    if (job.status === "failed" || job.status === "cancelled") {
+    if (job.status === "failed" || job.status === "cancelled" || job.status === "unknown") {
       S.polling.delete(taskId);
       if (announce) toast("视频生成失败：" + (job.error || "未知错误"), "bad");
       return;
@@ -1589,9 +1593,7 @@ function agentBrief() {
   const shot = activeShot();
   const refs = orderedRefs().map((ref) => `- ${ref.name}（${KIND_LABEL[ref.kind]}，${ROLES[ref.role] || "参考"}）`).join("\n") || "（无参考素材）";
   return [
-    `使用 muse-reference-studio 继续当前项目「${S.project?.title || "未命名"}」的「${shot?.title || "镜头"}」。`,
-    "",
-    "请先读取项目内 .agents/skills/muse-reference-studio/SKILL.md，并按其中流程执行。",
+    `继续 Muse Studio 项目「${S.project?.title || "未命名"}」的「${shot?.title || "镜头"}」。`,
     `当前镜头规格：${shot?.settings.size || "16:9"}，${shot?.settings.duration || 5} 秒。`,
     "参考素材：",
     refs,
@@ -1599,7 +1601,7 @@ function agentBrief() {
     "最终提示词：",
     shot?.finalPrompt || "（尚未生成）",
     "",
-    "要求：先用 muse-video-preproduction 补齐缺失的策划信息；再用 muse-video-prompt 审阅提示词；用 tools/muse_studio.py 或 /studio 提交；生成后验证文件可下载、媒体类型正确；不要消耗额度重复提交，不要声称看过未验证的画面或声音。"
+    "先完成策划与离线预检。"
   ].join("\n");
 }
 

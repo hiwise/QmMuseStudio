@@ -1,4 +1,4 @@
-"""A temporary Muse media outage (overload / 503) is retried; a refusal still is not."""
+"""Images may retry an outage; videos submit exactly once; refusals stay terminal."""
 import importlib.util
 import os
 from pathlib import Path
@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as home:
         patch.object(app, "BUSY_RETRY_DELAY", 0.0), patch.object(app, "BUSY_RETRY_MIN_REMAINING", 0.0),
     ]
 
-    def run(side_effect, account_id=None):
+    def run(side_effect, account_id=None, kind="video"):
         calls = []
 
         def generate(cookies, prompt, **kwargs):
@@ -62,7 +62,7 @@ with tempfile.TemporaryDirectory() as home:
         try:
             with patch.object(app.engine, "generate", side_effect=generate):
                 try:
-                    result = app._run_generation_locked("video", "video", 60, account_id=account_id,
+                    result = app._run_generation_locked("video", kind, 60, account_id=account_id,
                                                         deadline=app.time.monotonic() + 60)
                 except Exception as exc:  # noqa: BLE001
                     return calls, exc
@@ -78,15 +78,15 @@ with tempfile.TemporaryDirectory() as home:
             raise outage
         return {"filename": "ok.mp4", "size": 1, "kind": "video"}
 
-    calls, result = run(recover, account_id=first["id"])
+    calls, result = run(recover, account_id=first["id"], kind="image")
     assert isinstance(result, tuple) and result[0]["filename"] == "ok.mp4", result
     assert len(calls) == 2, calls
-    print("PASS: a request succeeds when the outage clears on the retry")
+    print("PASS: an image request succeeds when the outage clears on the retry")
 
     def always_busy(n):
         raise outage
 
-    calls, exc = run(always_busy, account_id=first["id"])
+    calls, exc = run(always_busy, account_id=first["id"], kind="image")
     assert isinstance(exc, app.MuseServiceBusyError), exc
     assert len(calls) == 2 + app.BUSY_RETRIES, calls
     print("PASS: a persistent outage stops after the bounded number of retries")
@@ -96,7 +96,7 @@ with tempfile.TemporaryDirectory() as home:
             raise outage
         raise app.MuseGenerationError("等待生成超时，未出现新的生成结果")
 
-    calls, exc = run(busy_then_timeout, account_id=first["id"])
+    calls, exc = run(busy_then_timeout, account_id=first["id"], kind="image")
     assert exc is outage, exc
     print("PASS: a retry that times out still reports the outage")
 
@@ -108,6 +108,11 @@ with tempfile.TemporaryDirectory() as home:
     print("PASS: a model refusal is still terminal")
 
     app.store.delete_account([a for a in app.store.list_accounts() if a["label"] == "two"][0]["id"])
-    calls, result = run(recover)
+    calls, result = run(recover, kind="image")
     assert isinstance(result, tuple) and calls == ["one", "one"], (result, calls)
     print("PASS: with one account the outage is retried on the same account")
+
+    calls, exc = run(always_busy, account_id=first["id"])
+    assert isinstance(exc, app.MuseServiceBusyError), exc
+    assert calls == ["one"], calls
+    print("PASS: a video outage is reported after one submission")

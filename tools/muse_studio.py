@@ -42,6 +42,7 @@ MAX_REFERENCE_BYTES = 40 * 1024 * 1024
 MAX_TOTAL_BYTES = 100 * 1024 * 1024
 SUCCESS_STATES = {"completed", "succeeded", "success"}
 FAILURE_STATES = {"failed", "cancelled", "canceled", "error"}
+UNKNOWN_STATES = {"unknown"}
 DEFAULT_POLL_INTERVAL = 5.0
 DEFAULT_WAIT_TIMEOUT = 900.0
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
@@ -79,6 +80,10 @@ MIME_BY_SUFFIX = {
 
 class StudioError(RuntimeError):
     """An expected CLI or API error with a user-facing message."""
+
+
+class VideoSubmissionUnknown(StudioError):
+    """A video submission or status is uncertain and must not be retried."""
 
 
 def utc_now() -> str:
@@ -157,6 +162,7 @@ def request_json(
     *,
     include_auth: bool = True,
     timeout: float = 60.0,
+    video_submission: bool = False,
     **kwargs: Any,
 ) -> dict[str, Any]:
     try:
@@ -167,27 +173,35 @@ def request_json(
             timeout=timeout,
             **kwargs,
         )
-    except requests.ConnectionError as exc:
-        raise StudioError(
-            f"无法连接 {url}。请先启动 MUSE2API："
-            "powershell -ExecutionPolicy Bypass -File start.ps1"
-        ) from exc
-    except requests.Timeout as exc:
-        raise StudioError(f"请求超时：{method} {url}") from exc
     except requests.RequestException as exc:
+        if video_submission:
+            raise VideoSubmissionUnknown("视频提交状态未知。请在管理页核对任务，勿重新提交。") from exc
+        if isinstance(exc, requests.Timeout):
+            raise StudioError(f"请求超时：{method} {url}") from exc
+        if isinstance(exc, requests.ConnectionError):
+            raise StudioError(
+                f"无法连接 {url}。请先启动 MUSE2API："
+                "powershell -ExecutionPolicy Bypass -File start.ps1"
+            ) from exc
         raise StudioError(f"请求失败：{exc}") from exc
 
     if response.status_code == 401:
         raise StudioError("API Key 无效或未配置。请检查 .env 中的 MUSE2API_KEY")
     if not response.ok:
+        if video_submission and response.status_code >= 500:
+            raise VideoSubmissionUnknown(f"视频提交返回 HTTP {response.status_code}。请在管理页核对任务，勿重新提交。")
         raise StudioError(
             f"{method} {url} 返回 HTTP {response.status_code}：{error_text(response)}"
         )
     try:
         data = response.json()
     except ValueError as exc:
+        if video_submission:
+            raise VideoSubmissionUnknown("视频提交返回无法解析的响应。请在管理页核对任务，勿重新提交。") from exc
         raise StudioError(f"{method} {url} 未返回 JSON") from exc
     if not isinstance(data, dict):
+        if video_submission:
+            raise VideoSubmissionUnknown("视频提交返回无法解析的响应。请在管理页核对任务，勿重新提交。")
         raise StudioError(f"{method} {url} 返回了非对象 JSON")
     return data
 
@@ -507,7 +521,10 @@ def wait_for_task(
     record = existing
     while True:
         elapsed = time.monotonic() - started
-        data = request_json("GET", f"{base}/v1/videos/{task_id}", timeout=60)
+        try:
+            data = request_json("GET", f"{base}/v1/videos/{task_id}", timeout=60)
+        except StudioError as exc:
+            raise VideoSubmissionUnknown(f"任务 {task_id} 状态查询失败：{exc}。请按 task id 查询，勿重新提交。") from exc
         last_data = data
         status = task_status(data)
         if status != last_status:
@@ -539,7 +556,7 @@ def wait_for_task(
                 if downloaded:
                     print(f"下载：{downloaded}")
             return 0
-        if status in FAILURE_STATES:
+        if status in FAILURE_STATES | UNKNOWN_STATES:
             if json_mode:
                 print(json.dumps(data, ensure_ascii=False, indent=2))
             else:
@@ -816,6 +833,7 @@ def submit_video_task(
         "prompt": prompt,
         "duration": duration,
         "size": size,
+        "confirm_submit": True,
     }
     if encoded:
         payload["images"] = encoded
@@ -824,11 +842,15 @@ def submit_video_task(
         f"{base}/v1/videos",
         json=payload,
         timeout=120,
+        video_submission=True,
     )
     task_id = str(response.get("id") or response.get("task_id") or "").strip()
     if not task_id:
-        raise StudioError("创建任务成功，但响应中没有 task id")
-    path = save_task_record(task_id, prompt, references, request_meta, response)
+        raise VideoSubmissionUnknown("视频响应缺少 task id。请在管理页核对任务，勿重新提交。")
+    try:
+        path = save_task_record(task_id, prompt, references, request_meta, response)
+    except OSError as exc:
+        raise VideoSubmissionUnknown(f"任务 {task_id} 已提交，但本地记录写入失败：{exc}。请按 task id 查询。") from exc
     return task_id, response, path
 
 
@@ -960,6 +982,8 @@ def command_project_add_ref(args: argparse.Namespace) -> int:
         raise StudioError(f"参考素材已满 {MAX_REFERENCES} 个")
     mime = guess_mime(path)
     kind = reference_kind(mime)
+    if args.anchor and kind == "image":
+        raise StudioError("图片锚点需通过 image --project 登记 muse-image 生成结果。")
     refs_dir = project_dir / "refs"
     refs_dir.mkdir(parents=True, exist_ok=True)
     order = max((int(ref.get("order") or 0) for ref in refs), default=0) + 1
@@ -990,10 +1014,24 @@ def command_project_add_ref(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_project_quarantine(args: argparse.Namespace) -> int:
+    project_dir = muse_project.resolve_project_dir(args.project)
+    manifest = muse_project.load_manifest(project_dir)
+    quarantined = muse_project.quarantine_references(manifest)
+    if quarantined:
+        muse_project.save_manifest(project_dir, manifest)
+    if args.json:
+        print(json.dumps({"quarantined": quarantined}, ensure_ascii=False, indent=2))
+    else:
+        print(f"已从活动参考移出 {len(quarantined)} 项，保留原始文件和来源记录。")
+    return 0
+
+
 def command_project_video(args: argparse.Namespace) -> int:
     ensure_runtime_dirs()
     project_dir = muse_project.resolve_project_dir(args.project)
     manifest = muse_project.load_manifest(project_dir)
+    muse_project.require_reference_provenance(manifest)
     shot = muse_project.select_shot(manifest, args.shot)
     base = normalize_base_url(args.base)
     override = bool(args.prompt or args.prompt_file)
@@ -1005,17 +1043,6 @@ def command_project_video(args: argparse.Namespace) -> int:
             "或运行 project prompt。"
         )
     refs = project_refs(project_dir, manifest, shot)
-    blocked = [
-        str(ref.get("file") or "")
-        for _, ref in refs
-        if str((ref.get("source") or {}).get("tool") or "") == "image_gen"
-    ]
-    if blocked:
-        raise StudioError(
-            "项目包含违规 image_gen 素材，已拒绝提交："
-            + "、".join(blocked)
-            + "。请移出 anchors/refs，并用 muse_studio.py image 重新生成。"
-        )
     ref_paths = [str(path) for path, _ in refs]
     if args.extra_ref:
         ref_paths.extend(args.extra_ref)
@@ -1057,6 +1084,8 @@ def command_project_video(args: argparse.Namespace) -> int:
                       f"({item['bytes'] / 1024 / 1024:.2f} MiB)")
             print(f"设置：{size} / {duration}s")
         return 0
+    if not args.confirm_submit:
+        raise StudioError("真实视频需要用户确认，请确认后添加 --confirm-submit，或使用 --dry-run。")
     task_id, response, record_path = submit_video_task(
         prompt, references, duration=duration, size=size, base=base,
     )
@@ -1128,6 +1157,8 @@ def command_video(args: argparse.Namespace) -> int:
                       f"({item['bytes'] / 1024 / 1024:.2f} MiB)")
             print(f"设置：{args.size} / {args.duration}s")
         return 0
+    if not args.confirm_submit:
+        raise StudioError("真实视频需要用户确认，请确认后添加 --confirm-submit，或使用 --dry-run。")
     task_id, response, path = submit_video_task(
         prompt, references,
         duration=args.duration,
@@ -1174,7 +1205,7 @@ def command_task(args: argparse.Namespace) -> int:
         record["updated_at"] = utc_now()
         record["last_response"] = data
         write_json_atomic(task_path(task_id), record)
-    if args.wait and status not in SUCCESS_STATES | FAILURE_STATES:
+    if args.wait and status not in SUCCESS_STATES | FAILURE_STATES | UNKNOWN_STATES:
         return wait_for_task(
             base,
             task_id,
@@ -1588,6 +1619,7 @@ def build_parser() -> argparse.ArgumentParser:
     video.add_argument("--timeout", type=float, default=DEFAULT_WAIT_TIMEOUT)
     video.add_argument("--poll-interval", type=float, default=DEFAULT_POLL_INTERVAL)
     video.add_argument("--dry-run", action="store_true", help="只校验，不提交")
+    video.add_argument("--confirm-submit", action="store_true", help="显式确认提交真实视频任务")
     add_command_flags(video)
     video.set_defaults(handler=command_video)
 
@@ -1642,6 +1674,11 @@ def build_parser() -> argparse.ArgumentParser:
     add_command_flags(project_add_ref)
     project_add_ref.set_defaults(handler=command_project_add_ref)
 
+    quarantine = project_sub.add_parser("quarantine", help="隔离来源不合规的参考，保留原文件")
+    quarantine.add_argument("project", help="项目目录或 slug")
+    add_command_flags(quarantine)
+    quarantine.set_defaults(handler=command_project_quarantine)
+
     project_video = project_sub.add_parser("video", help="按项目包提交一条镜头")
     project_video.add_argument("project", help="项目目录或 slug")
     project_video.add_argument("--shot", default="1")
@@ -1666,6 +1703,7 @@ def build_parser() -> argparse.ArgumentParser:
     project_video.add_argument("--timeout", type=float, default=DEFAULT_WAIT_TIMEOUT)
     project_video.add_argument("--poll-interval", type=float, default=DEFAULT_POLL_INTERVAL)
     project_video.add_argument("--dry-run", action="store_true")
+    project_video.add_argument("--confirm-submit", action="store_true", help="显式确认提交真实视频任务")
     add_command_flags(project_video)
     project_video.set_defaults(handler=command_project_video)
     return parser
@@ -1677,7 +1715,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.handler(args))
-    except StudioError as exc:
+    except VideoSubmissionUnknown as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return 1
+    except (StudioError, muse_project.ProjectError) as exc:
         print(f"错误：{exc}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:

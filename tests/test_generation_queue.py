@@ -60,7 +60,7 @@ class GenerationQueueTests(unittest.TestCase):
             return {'filename':'x.mp4'}
         with patch.object(app,'time',SimpleNamespace(monotonic=lambda:clock[0],time=time.time)), \
              patch.object(app.ACCOUNT_POOL,'acquire',side_effect=lease),patch.object(app.engine,'generate',side_effect=generate):
-            app._run_generation('x','video',600)
+            app._run_generation('x','image',600)
         self.assertEqual(timeouts,[600,570])
 
     def test_original_timeout_is_not_overwritten(self):
@@ -78,7 +78,7 @@ class GenerationQueueTests(unittest.TestCase):
 
     def test_failed_job_keeps_account_and_durations(self):
         with patch.object(app.engine,'generate',side_effect=app.MuseModelRefusalError('只有文字，无媒体')):
-            result=asyncio.run(app.create_video(app.VideoRequest(prompt='x')))
+            result=asyncio.run(app.create_video(app.VideoRequest(prompt='x',confirm_submit=True)))
             until=time.monotonic()+2
             while app.store.get_task(result['id'])['status'] in ['queued','processing'] and time.monotonic()<until:time.sleep(.01)
         task=app.store.get_task(result['id'])

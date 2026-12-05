@@ -218,6 +218,10 @@ class MuseGenerationError(RuntimeError):
     pass
 
 
+class MuseSubmissionUnknownError(MuseGenerationError):
+    """The prompt may have reached Muse, so the caller must not submit it again."""
+
+
 class MuseProxyError(MuseGenerationError):
     """The account's configured proxy failed; this is not Cookie invalidation."""
 
@@ -1441,10 +1445,13 @@ class MuseEngine:
                     except Exception:
                         pass
 
-            # COOL AI 2026-11-08：发出 25 秒后模型毫无回复、输入框里还留着附件 / 文字 = 这条消息没发出去。
-            # 补点一次发送；60 秒仍没发出就报错，交给外层换号重试（以前要干等到总超时 10 分钟）。
+            # Images may send once more when the composer still contains the prompt.
+            # Videos never do: a second click can create a second billable task.
             if elapsed > 25.0 and cur_cnt == base_agent_cnt:
                 unsent = self._composer_unsent()
+                if expect == "video" and unsent:
+                    raise MuseSubmissionUnknownError(
+                        "视频提示词发送状态未知（输入框仍有内容），禁止补发；请按任务记录核对")
                 if unsent and not resent:
                     resent = True
                     log.warning("提示词发出 %.0f 秒后仍在输入框（%s），补点一次发送", elapsed, unsent)
@@ -1462,6 +1469,9 @@ class MuseEngine:
             # A Stop button is also shown for messages never acknowledged by the gateway.
             if elapsed > 30.0 and cur_cnt == base_agent_cnt and re.search(
                     r"Still sending|Delivery not confirmed|正在发送|未确认送达", tail, re.I):
+                if expect == "video":
+                    raise MuseSubmissionUnknownError(
+                        "视频提示词送达状态未知（Still sending / Delivery not confirmed），禁止重提")
                 raise MuseGenerationError(
                     "提示词未成功送达后端（Still sending / Delivery not confirmed），终止等待并重试")
 
@@ -2131,7 +2141,16 @@ class MuseEngine:
         base_notices = set(self._visible_notices())
         if time.monotonic() >= deadline:
             raise MuseGenerationError("任务准备超时，已停止发送")
-        if self._send(prompt) not in ("clicked", "enter-sent"):
+        try:
+            sent = self._send(prompt)
+        except Exception as exc:  # noqa: BLE001 - the browser may have clicked before failing
+            if expect == "video":
+                raise MuseSubmissionUnknownError(
+                    "视频提示词发送状态未知，禁止重提；请按任务记录核对") from exc
+            raise
+        if sent not in ("clicked", "enter-sent"):
+            if expect == "video":
+                raise MuseSubmissionUnknownError("视频提示词发送状态未知，禁止重提；请按任务记录核对")
             raise MuseGenerationError("提示词发送未确认，已停止生成")
         os.makedirs(self.cfg.media_dir, exist_ok=True)
         # 页面若把刚上传的素材渲染成"结果"，按哈希识别出来并继续等待真正的成品
@@ -2146,6 +2165,9 @@ class MuseEngine:
             )
             if not att:
                 self._debug_dump("no-attachment")
+                if expect == "video":
+                    raise MuseSubmissionUnknownError(
+                        "视频任务等待超时，生成状态未知；禁止重提，请按任务记录核对")
                 raise MuseGenerationError("等待生成超时，未出现新的生成结果")
 
             data = mime = url = None
@@ -2189,6 +2211,9 @@ class MuseEngine:
 
             path = self._download_fallback(selected_src)
             if not path:
+                if expect == "video":
+                    raise MuseSubmissionUnknownError(
+                        "视频已生成但未能取回文件，任务状态未知；禁止重提")
                 raise MuseGenerationError("已生成但未能取回文件")
             with open(path, "rb") as f:
                 digest = hashlib.sha256(f.read()).hexdigest()
@@ -2209,6 +2234,9 @@ class MuseEngine:
                     "kind": kind,
                     "via": "download", "attachment": att.get("tid"),
                     "w": att.get("w"), "h": att.get("h")}
+        if expect == "video":
+            raise MuseSubmissionUnknownError(
+                "视频任务只返回了参考素材，生成状态未知；禁止重提")
         raise MuseGenerationError("页面只返回了本次上传的参考素材，未出现新的生成结果")
 
     @staticmethod

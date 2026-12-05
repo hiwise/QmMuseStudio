@@ -23,7 +23,7 @@ OpenAI 兼容:
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 import asyncio
 import copy
@@ -53,7 +53,8 @@ from config import CFG
 from engine import (ESSENTIAL_COOKIES, MAX_REFERENCE_IMAGE_BYTES,
                     MAX_REFERENCE_IMAGES, MAX_REFERENCE_TOTAL_BYTES,
                     REFERENCE_MIME_EXT, MuseAuthError, MuseEngine, MuseGenerationError,
-                    MuseModelRefusalError, RefImageSafetyError, reference_kind)
+                    MuseModelRefusalError, MuseSubmissionUnknownError,
+                    RefImageSafetyError, reference_kind)
 from engine import MuseProxyError, MuseServiceBusyError, MuseSessionUnavailable
 from store import Store, account_expiry, min_expiry
 from generation_timing import QueuePolicy, QueueSettings, TaskTiming
@@ -68,48 +69,6 @@ log = logging.getLogger("muse2api")
 BUSY_RETRIES = max(0, int(os.environ.get("MUSE2API_BUSY_RETRIES", "3")))
 BUSY_RETRY_DELAY = max(0.0, float(os.environ.get("MUSE2API_BUSY_RETRY_DELAY", "20")))
 BUSY_RETRY_MIN_REMAINING = max(0.0, float(os.environ.get("MUSE2API_BUSY_RETRY_MIN_REMAINING", "180")))
-# While muse.ai is overloaded a failed video turn costs 6-7 minutes before it says so.
-# For a while after any overload reply, video tasks run on two accounts at once and the
-# first finished video wins; the other attempt is cancelled.
-VIDEO_HEDGE = os.environ.get("MUSE2API_VIDEO_HEDGE", "1") != "0"
-VIDEO_HEDGE_WINDOW = max(0.0, float(os.environ.get("MUSE2API_VIDEO_HEDGE_WINDOW", "1200")))
-VIDEO_HEDGE_LEASE_TIMEOUT = max(0.1, float(os.environ.get("MUSE2API_VIDEO_HEDGE_LEASE_TIMEOUT", "5")))
-_OVERLOAD_LOCK = threading.Lock()
-_last_overload = 0.0
-
-
-def _note_overload():
-    global _last_overload
-    with _OVERLOAD_LOCK:
-        _last_overload = time.monotonic()
-
-
-def _overload_recent() -> bool:
-    with _OVERLOAD_LOCK:
-        return _last_overload > 0 and time.monotonic() - _last_overload <= VIDEO_HEDGE_WINDOW
-
-
-def _seed_overload_from_tasks(tasks, now: float | None = None):
-    """After a restart, remember an outage that recent tasks already ran into."""
-    global _last_overload
-    now = time.time() if now is None else now
-    newest = 0.0
-    for task in tasks:
-        text = f"{task.get('error') or ''} {task.get('last_error') or ''}"
-        if "媒体服务暂时不可用" not in text:
-            continue
-        try:
-            newest = max(newest, float(task.get("updated_at") or 0))
-        except (TypeError, ValueError):
-            continue
-    age = now - newest
-    if newest and 0 <= age <= VIDEO_HEDGE_WINDOW:
-        with _OVERLOAD_LOCK:
-            _last_overload = max(_last_overload, time.monotonic() - age)
-        return True
-    return False
-
-
 class MuseCancelledError(MuseGenerationError):
     """The parallel attempt was stopped because the other one already delivered."""
 log.setLevel(logging.INFO)
@@ -580,6 +539,7 @@ class ImageRequest(BaseModel):
 
 class VideoRequest(BaseModel):
     prompt: str
+    confirm_submit: Literal[True]
     model: str = "muse-video"
     duration: int | None = None
     size: str | None = None
@@ -1219,12 +1179,6 @@ def _run_generation(prompt: str, kind: str, timeout: int,
     _generation_callback(on_queue, queued)
     if not acquired:
         raise MuseGenerationError("排队时限已到，尚未开始生成；请稍后重试或调整独立排队时限")
-    if (kind == "video" and not account_id and VIDEO_HEDGE and _overload_recent()
-            and _idle_account_count() >= 2 and GEN_LOCK.acquire(blocking=False)):
-        # Both slots now belong to the two parallel attempts, which release them.
-        return _run_generation_hedged(prompt, kind, timeout, on_progress, reference_image,
-                                      reference_images, on_acquired, on_account, on_queue,
-                                      on_error, queued, queue_timeout)
     try:
         return _run_generation_locked(prompt, kind, timeout, account_id,
                                       on_progress, reference_image, reference_images,
@@ -1233,80 +1187,6 @@ def _run_generation(prompt: str, kind: str, timeout: int,
                                       queued=queued, queue_timeout=queue_timeout)
     finally:
         GEN_LOCK.release()
-
-
-def _idle_account_count() -> int:
-    with ACCOUNT_POOL.cond:
-        busy = set(ACCOUNT_POOL.busy_accounts)
-    return sum(1 for a in store.accounts
-               if a.get("enabled", True) and a.get("cookies") and a.get("id") not in busy)
-
-
-def _hedge_error(errors: list[BaseException]) -> BaseException:
-    """Report the failure that tells the caller the most."""
-    real = [e for e in errors if not isinstance(e, MuseCancelledError)] or errors
-    for kind in (MuseModelRefusalError, MuseServiceBusyError):
-        for exc in real:
-            if isinstance(exc, kind):
-                return exc
-    return real[0]
-
-
-def _run_generation_hedged(prompt, kind, timeout, on_progress, reference_image, reference_images,
-                           on_acquired, on_account, on_queue, on_error, queued, queue_timeout):
-    """Run one video on two accounts at once; the first delivered video wins.
-
-    The caller already holds two GEN_LOCK slots; each branch releases one.
-    """
-    results: "queue.Queue[tuple[int, bool, Any]]" = queue.Queue()
-    stops = [threading.Event(), threading.Event()]
-    once = threading.Lock()
-    acquired_sent = [False]
-    best_progress = [0]
-
-    def acquired_once():
-        with once:
-            if acquired_sent[0]:
-                return
-            acquired_sent[0] = True
-        _generation_callback(on_acquired)
-
-    def progress_max(value):
-        with once:
-            if value <= best_progress[0]:
-                return
-            best_progress[0] = value
-        _generation_callback(on_progress, value)
-
-    def branch(index: int):
-        try:
-            res = _run_generation_locked(
-                prompt, kind, timeout, None, progress_max, reference_image, reference_images,
-                on_acquired=acquired_once, on_account=on_account,
-                on_queue=on_queue if index == 0 else None,
-                on_error=on_error, queued=queued if index == 0 else 0.0,
-                queue_timeout=queue_timeout if index == 0 else VIDEO_HEDGE_LEASE_TIMEOUT,
-                stop_event=stops[index])
-            results.put((index, True, res))
-        except BaseException as exc:  # noqa: BLE001 - reported to the waiting caller
-            results.put((index, False, exc))
-        finally:
-            GEN_LOCK.release()
-
-    log.warning("【并行生成】muse.ai 近 %.0f 分钟内出现过载，本次视频同时在 2 个账号上生成，先出片者为准",
-                VIDEO_HEDGE_WINDOW / 60)
-    for index in range(2):
-        threading.Thread(target=branch, args=(index,), daemon=True,
-                         name=f"muse-hedge-{index}").start()
-    errors: list[BaseException] = []
-    for _ in range(2):
-        index, ok, value = results.get()
-        if ok:
-            stops[1 - index].set()
-            log.info("【并行生成】第 %d 路先出片（账号 %s），已取消另一路", index + 1, value[1])
-            return value
-        errors.append(value)
-    raise _hedge_error(errors)
 
 
 def _run_generation_locked(prompt: str, kind: str, timeout: int,
@@ -1343,15 +1223,16 @@ def _run_generation_locked(prompt: str, kind: str, timeout: int,
     try:
         if on_acquired:
             on_acquired()
-        # Two attempts for ordinary failures; a temporary Muse media outage
-        # (MuseServiceBusyError) earns up to BUSY_RETRIES extra attempts after a pause.
-        attempt_limit, busy_used, attempt, first_busy = 2, 0, -1, None
+        # Videos are billable and may already be running upstream, so they get exactly
+        # one engine.generate() call. Images keep the bounded retry policy.
+        attempt_limit = 1 if kind == "video" else 2
+        busy_used, attempt, first_busy = 0, -1, None
         while True:
             attempt += 1
             busy = isinstance(last_exc, MuseServiceBusyError)
             if busy:
                 first_busy = first_busy or last_exc
-            if busy and busy_used < BUSY_RETRIES:
+            if kind != "video" and busy and busy_used < BUSY_RETRIES:
                 busy_used += 1
                 attempt_limit += 1
             if attempt >= attempt_limit:
@@ -1416,8 +1297,8 @@ def _run_generation_locked(prompt: str, kind: str, timeout: int,
                 if cancelled():
                     # Stopped on purpose: not an account fault and never retried.
                     raise MuseCancelledError("另一路并行生成已先出片，本路已取消") from exc
-                if isinstance(exc, MuseServiceBusyError):
-                    _note_overload()
+                if isinstance(exc, MuseSubmissionUnknownError):
+                    raise
                 last_exc = _record_generation_failure(cur_acc, exc)
             if on_error:
                 on_error(str(last_exc))
@@ -1712,6 +1593,8 @@ async def images_edits(request: Request, _=Depends(auth)):
 @app.post("/v1/videos")
 @app.post("/v1/videos/generations")
 async def create_video(req: VideoRequest, _=Depends(auth)):
+    if req.confirm_submit is not True:
+        raise HTTPException(400, "真实视频提交需要 confirm_submit=true；请先取得用户明确确认")
     ref_images = await asyncio.to_thread(
         _prepare_reference_images, _video_references(req))
 
@@ -1741,6 +1624,9 @@ async def create_video(req: VideoRequest, _=Depends(auth)):
                               result={"url": vurl,
                                       "filename": res["filename"],
                                       "bytes": res["size"], "kind": res["kind"]})
+        except MuseSubmissionUnknownError as exc:
+            store.update_task(task["id"], status="unknown",
+                              **timing.finish(), error=str(exc))
         except Exception as exc:  # noqa: BLE001
             store.update_task(task["id"], status="failed",
                               **timing.finish(), error=str(exc))
@@ -3212,8 +3098,6 @@ async def _startup():
     for task in list(store.tasks.values()):
         if task.get("kind") in ("image", "video") and task.get("status") in ("queued", "processing"):
             store.update_task(task["id"], status="failed", error="服务重启中断了任务，请重新提交")
-    if _seed_overload_from_tasks(store.list_tasks(200)):
-        log.warning("【并行生成】最近的任务遇到过 muse.ai 过载，视频将先按并行模式生成")
     _ensure_api_key()
     asyncio.create_task(_keepalive_loop())
 
