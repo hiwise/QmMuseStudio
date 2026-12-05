@@ -555,6 +555,13 @@ class VideoRequest(BaseModel):
     image_url: Any = None
     reference_image: str | None = None
 
+    @field_validator("confirm_submit", mode="before")
+    @classmethod
+    def require_confirmation(cls, value: Any) -> bool:
+        if value is not True:
+            raise ValueError("confirm_submit must be the JSON boolean true")
+        return value
+
 
 class ChatMessage(BaseModel):
     role: str
@@ -3096,7 +3103,12 @@ async def admin_repo_push(payload: dict = Body(default={}), _=Depends(auth)):
 @app.on_event("startup")
 async def _startup():
     for task in list(store.tasks.values()):
-        if task.get("kind") in ("image", "video") and task.get("status") in ("queued", "processing"):
+        if task.get("status") not in ("queued", "processing"):
+            continue
+        if task.get("kind") == "video":
+            store.update_task(task["id"], status="unknown",
+                              error="服务重启中断了视频任务，请按原任务记录核对，勿重新提交")
+        elif task.get("kind") == "image":
             store.update_task(task["id"], status="failed", error="服务重启中断了任务，请重新提交")
     _ensure_api_key()
     asyncio.create_task(_keepalive_loop())

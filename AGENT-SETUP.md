@@ -52,7 +52,7 @@ python bootstrap.py --start --json
   "canvas_url": "http://127.0.0.1:17371",
   "api_listening": true,
   "canvas_listening": false,
-  "skills": ["muse-canvas-studio", "muse-reference-studio", "muse-video-preproduction", "muse-video-prompt"],
+  "skills": [],
   "blockers": [],
   "manual_steps": ["..."],
   "readyz": { "status": "ready", "accounts": 1, "browser_running": true }
@@ -82,17 +82,6 @@ Windows 用根目录的 `start.bat` 启动画布。其他平台可从仓库根�
 1. **登录 muse.ai 并导入 Cookie**。用 Chrome 扩展（`extension/`）、Tampermonkey 脚本（`tools/muse2api_cookie_importer.user.js`）或 `python tools/get_muse_cookie.py`。导入成功 ≠ 会话有效，要在 `/admin` 页测试。
 2. **打开画布页面并保持开启**。`http://127.0.0.1:17371`，页面关掉后 `export` / `push` / `import` 全部失败。
 3. **安装 Chrome 扩展**（如走扩展路线）：`chrome://extensions` → 开发者模式 → 加载已解压的扩展 → 选 `extension/`。
-
-## 强制红线（harness 必须遵守）
-
-详见根目录 [`AGENTS.md`](AGENTS.md)，四个 skill 的 `SKILL.md` 里也各有一份完整副本。
-
-- **生图**：角色三视图、定妆照、场景图、风格板、首帧、分镜图**只能**用 `python tools/muse_studio.py image`（MUSE2API `muse-image`）。禁止 `image_gen` / `image_gen.imagegen` 及任何非 Muse 生图工具。
-- **锚点**：`project.json > anchors[].source.tool` 必须是 `muse-image`。发现 `image_gen` 立即隔离并从 `anchors` 移除，**不得提交视频任务**（CLI 会硬拒）。
-- **视频**：未经用户明确确认**不提交**真实视频任务，不消耗 Muse 额度。
-- **不重试**：已提交的任务不自动重试。超时或网络错误只按 task id 查询（`muse_studio.py task <id>`）。
-- **画布**：不直接修改 `canvas-data` 底层数据；画布页面必须打开才能 export / push / import。
-- **不承诺**：不承诺锁脸，不承诺跨段一致。
 
 ## 常见失败与处理
 

@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as home:
     queue.append({"src": "result", "vSrc": "result"})
     engine.attachments = lambda: []
     engine._agent_count = lambda: 0
-    engine._send = lambda prompt: "clicked"
+    engine._send = lambda prompt, *, single_submit: "clicked"
     engine._wait_attachment = lambda *a, **k: queue.pop(0)
     engine.extract_bytes = lambda src, expect: (
         originals[int(src.split("-")[1])] if src.startswith("upload-") else b"generated-result",

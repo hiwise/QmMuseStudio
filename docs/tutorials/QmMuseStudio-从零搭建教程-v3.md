@@ -23,11 +23,11 @@ MUSE2API 是通过 Chrome 或其他 Chromium 浏览器自动化接入 Muse 的�
 | --- | --- | --- |
 | Muse 网关 | [MUSE2API](https://github.com/czg86389-hub/muse2api) | MIT |
 | 视觉选材和镜头编排 | [Infinite Canvas](https://github.com/basketikun/infinite-canvas) | MIT |
-| 剧本、分镜和资产策划 | [muse-video-skill](https://github.com/LuoJiangYong/muse-video-skill)，包内 Skill 名为 `muse-video-preproduction` | MIT |
-| 视频提示词、抽帧和长片续接 | [muse-video-prompt-skill](https://github.com/masonmosen/muse-video-prompt-skill)，包内 Skill 名为 `muse-video-prompt` | MIT |
+| 剧本、分镜和资产策划 | [muse-video-skill](https://github.com/LuoJiangYong/muse-video-skill) 的脚本、模板和案例 | MIT |
+| 视频提示词、抽帧和长片续接 | [muse-video-prompt-skill](https://github.com/masonmosen/muse-video-prompt-skill) 的提示词方法与抽帧脚本 | MIT |
 | 提示词范例 | [muse-video-prompts](https://github.com/apimodels/muse-video-prompts)，随包放在 `vendor/muse-video-prompts/` | CC BY 4.0 |
 
-QmMuseStudio 在网关的基础上加入 `/studio`、项目包工具、画布桥接和两个编排 Skill（`muse-reference-studio`、`muse-canvas-studio`）。完整包的安装入口是根目录的 `bootstrap.py` 和 `AGENT-SETUP.md`。找安装地址时，以这两个文件为准。 [第三方来源与许可证](../../THIRD_PARTY_NOTICES.md)
+QmMuseStudio 在网关的基础上加入 `/studio`、项目包工具和画布桥接。完整包的安装入口是根目录的 `bootstrap.py` 和 `AGENT-SETUP.md`。 [第三方来源与许可证](../../THIRD_PARTY_NOTICES.md)
 
 查阅源码时，`studio.html`、`studio.css`、`studio.js` 对应工作台页面，`tools/muse_project.py` 定义项目包结构。v1 还记录了 `canvas-data/seed-canvas.mjs`，它用于初始化画布里的模型渠道和自定义脚本。按本文用 CLI 生成再回填的步骤，无需运行渠道初始化脚本。
 
@@ -93,8 +93,8 @@ npx.cmd -y @basketikun/infinite-canvas@latest serve --data-dir .\canvas-data --p
 先在完整包的工作区新开对话。可以把下面这段交给 Harness，也可以照着后面的步骤调整镜头。
 
 ```text
-用 muse-video-preproduction 策划一条 10 秒、16:9 的纸感动画。一只猫蹲在窗台盯着水杯，水里的倒影抢先眨了眼。先给我文字分镜、参考图清单和声音节拍。
-再用 muse-canvas-studio 在当前打开的画布搭一组镜头，导出项目包，校验提示词和画幅。先做 dry-run，等我确认再生成参考图或视频。
+策划一条 10 秒、16:9 的纸感动画。一只猫蹲在窗台盯着水杯，水里的倒影抢先眨了眼。先给我文字分镜、参考图清单和声音节拍。
+用画布桥接在当前打开的画布搭一组镜头，再导出项目包。先做 dry-run 校验提示词和画幅，等我确认后再生成参考图或视频。
 ```
 
 1. **先搭镜头。** 在画布建一个 `镜头01 窗台` 分组，组内放一个题为「提示词」的文本节点。写明猫和水杯的造型、倒影眨眼的时机、机位和声音。继续前确认当前打开的是这块画布。
@@ -113,7 +113,7 @@ npx.cmd -y @basketikun/infinite-canvas@latest serve --data-dir .\canvas-data --p
 3. **确认后再生成。** 告诉 Harness「确认生成镜头 01」。真实视频任务会用到 Muse 额度。记下任务 ID，超时就查原任务，避免重复扣费。
 
    ```powershell
-   .\.venv\Scripts\python.exe tools\muse_studio.py project video window-cat --shot 1 --wait --json
+   .\.venv\Scripts\python.exe tools\muse_studio.py project video window-cat --shot 1 --confirm-submit --wait --json
    ```
 
 4. **播放验收，再回填。** 文件默认在 `workbench-data/projects/window-cat/output/`。先播放检查倒影眨眼和音效是否踩在同一拍，再让 Harness 将实际 MP4 路径传给 `muse_canvas.py push --project window-cat --shot 1 --file`。保持原画布打开，即可在画布上播放结果。角色稳定性、口型和跨镜衔接以逐镜验收为准。 [工作台和画布命令参考](../MUSE-STUDIO.md)

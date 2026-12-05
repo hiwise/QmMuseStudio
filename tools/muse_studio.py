@@ -1235,7 +1235,7 @@ def command_task(args: argparse.Namespace) -> int:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
         print_task_summary(data)
-    return 0 if status not in FAILURE_STATES else 1
+    return 0 if status not in FAILURE_STATES | UNKNOWN_STATES else 1
 
 
 def image_dimensions(path: Path) -> tuple[int | None, int | None]:

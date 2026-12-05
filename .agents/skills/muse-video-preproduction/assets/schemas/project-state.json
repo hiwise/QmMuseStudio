@@ -15,7 +15,7 @@
         "scene_type": { 
           "type": "string", 
           "enum": ["studio-ad", "logo-animation", "product-demo", "sci-fi", "custom"],
-          "description": "Scene type — determines which references/scenes/<type>.md to load."
+          "description": "Scene type used to group and validate cases."
         },
         "aspect_ratio": { "type": "string", "examples": ["16:9", "9:16", "1:1", "21:9"] },
         "duration_est": { "type": "string", "description": "Estimated duration (e.g., '30s', '60s', '3min')." },
@@ -50,7 +50,7 @@
         },
         "has_characters": {
           "type": ["boolean", "null"],
-          "description": "Character presence — tri-state: true / false / uncertain (=null). Extracted during Phase 1 from the vision template (default.md §Phase 1 step 4b)."
+          "description": "Character presence: true, false, or null when uncertain."
         },
         "_meta": {
           "type": "object",
@@ -111,7 +111,7 @@
               "name": { "type": "string", "description": "Character name or label." },
               "identity": {
                 "type": "object",
-                "description": "Identity template per writer.md §角色身份定义.",
+                "description": "Character identity.",
                 "properties": {
                   "archetype": { "type": "string" },
                   "personality": { "type": "string" },
@@ -349,7 +349,7 @@
         "silence_usage": { "type": "string", "description": "How and when to use silence." },
         "narration": {
           "type": "object",
-          "description": "旁白参数对象（批次 F3 / v0.35.0；optional）——sound-designer.md §旁白参数模板的对象落点，供配音生成（TTS）消费。",
+          "description": "供配音生成（TTS）使用的旁白参数。",
           "properties": {
             "enabled": { "type": "boolean" },
             "voice_gender": { "type": "string" },
@@ -513,7 +513,7 @@
     },
     "image_gen": {
       "type": "object",
-      "description": "生图模型落点与生成配置（批次 D / v0.32.0；optional）— Phase 3.5 步骤 0 选定，Phase 6/7 复用；路由与适配见 references/image-gen-routing.md。⚠️ 字段名 image_gen 为向后兼容保留（改名会破坏已有 project-state 文件）；本项目生图入口固定为 muse-image（tools/muse_studio.py image），禁止 image_gen 工具与任何非 Muse 生图工具。target_model 为自由字符串（不设 enum，解耦）。",
+      "description": "本地 muse-image 生成配置。字段名 image_gen 用于兼容已有项目文件。",
       "properties": {
         "target_model": { "type": "string", "description": "生图模型落点，本项目固定为 'muse-image'（tools/muse_studio.py image）。禁止填入 Codex image_gen / doubao-seedream-* / comfyui-* 等非 Muse 生图工具。" },
         "_meta": {
@@ -528,7 +528,7 @@
     },
     "audio_gen": {
       "type": "object",
-      "description": "音频生成配置与音轨清单（批次 F3 / v0.35.0；optional）——Phase 5 末尾选定音频路线（route），Phase 7.5 编译消费；音乐/配音模型路由与适配见 references/audio-gen-routing.md。执行边界＝仅编译指令（不代生成）。音轨文件登记顶层 file_registry（asset_type: \"audio\"）。",
+      "description": "音频生成配置与音轨清单。音轨文件登记在 file_registry，asset_type 为 audio。",
       "properties": {
         "route": { "type": "string", "enum": ["native", "external", "mixed", "none"], "description": "音频路线：native 视频模型原生音画同步（Seedance --generate-audio）/ external 外部生成（音乐模型 + TTS）/ mixed 混合（分工见 _meta.selection_note）/ none 无音频" },
         "music": {

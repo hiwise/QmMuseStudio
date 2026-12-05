@@ -22,10 +22,6 @@ PNG_BYTES = base64.b64decode(
     "+A8AAQUBAScY42YAAAAASUVORK5CYII="
 )
 
-TEMP_ROOT = ROOT / ".tmp" / "test-muse-canvas"
-TEMP_ROOT.mkdir(parents=True, exist_ok=True)
-
-
 def image_node(node_id, title, x, y, group_id, key):
     return {
         "id": node_id,
@@ -77,9 +73,34 @@ def group_node(node_id, title, x, y):
 
 
 class MuseCanvasTests(unittest.TestCase):
-    def test_export_falls_back_offline_by_default(self):
+    def test_push_source_tracks_registered_file_without_borrowing_task_id(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name).resolve()
+        target = root / "image.png"
+        shot = {"last_task_id": "unrelated"}
+        candidate = {"file": target.name, "source": {"tool": "muse-image", "task_id": "image-1"}}
+        manifest = {"anchors": [candidate], "shots": [shot]}
+        self.assertEqual(muse_canvas.push_source(root, manifest, shot, target, "image"),
+                         candidate["source"])
+        candidate["source"] = {"type": "local"}
+        self.assertEqual(muse_canvas.push_source(root, manifest, shot, target, "image"),
+                         {"type": "local"})
+        candidate["source"] = {"tool": "image_gen"}
+        with self.assertRaises(muse_canvas.CanvasError):
+            muse_canvas.push_source(root, manifest, shot, target, "image")
+        manifest["anchors"] = []
+        with self.assertRaises(muse_canvas.CanvasError):
+            muse_canvas.push_source(root, manifest, shot, target, "image")
+        video = root / "video.mp4"
+        shot["outputs"] = [{"path": str(video), "status": "completed", "task_id": "video-1"}]
+        self.assertEqual(muse_canvas.push_source(root, manifest, shot, video, "video"),
+                         {"tool": "muse-video", "task_id": "video-1"})
+
+    def test_export_falls_back_offline_only_when_requested(self):
         parser = muse_canvas.build_parser()
-        self.assertTrue(parser.parse_args(["export"]).fallback_offline)
+        self.assertFalse(parser.parse_args(["export"]).fallback_offline)
+        self.assertTrue(parser.parse_args(["export", "--fallback-offline"]).fallback_offline)
         self.assertFalse(parser.parse_args(["export", "--no-fallback-offline"]).fallback_offline)
 
     def test_role_inference(self):
@@ -120,11 +141,11 @@ class MuseCanvasTests(unittest.TestCase):
             "nodes": nodes,
             "connections": [],
         }
-        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+        with tempfile.TemporaryDirectory() as temp:
             out = Path(temp) / "project"
             args = SimpleNamespace(
                 canvas_base="http://127.0.0.1:17371",
-                data_dir=str(TEMP_ROOT),
+                data_dir=str(Path(temp) / "canvas-data"),
                 project_id=None,
                 offline=False,
                 fallback_offline=True,
@@ -180,7 +201,7 @@ class MuseCanvasTests(unittest.TestCase):
         self.assertEqual([ref["token"] for ref in labels], ["图1", "图2", "图3", "视频1"])
 
     def test_prompt_block_and_dry_run(self):
-        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+        with tempfile.TemporaryDirectory() as temp:
             project_dir = Path(temp)
             refs = project_dir / "refs"
             shots = project_dir / "shots"
@@ -203,6 +224,7 @@ class MuseCanvasTests(unittest.TestCase):
                     "id": "ref-0001",
                     "file": "refs/anchor.png",
                     "name": "anchor.png",
+                    "source": {"tool": "muse-image"},
                     "kind": "image",
                     "role": "character",
                     "mime": "image/png",

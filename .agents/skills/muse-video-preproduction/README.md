@@ -1,6 +1,6 @@
 **简体中文** ｜ [English](README.en.md)
 
-> **本项目安装名**：`muse-video-preproduction`。上游原名 `muse-video`，为与提示词 skill 区分已改名。本地渲染入口与交接方式见 `LOCAL-INTEGRATION.md` 和 `ORIGIN.md`。
+> 以下为上游项目说明。本地运行方式见[工作台指南](../../../docs/MUSE-STUDIO.md)，来源见 [ORIGIN.md](ORIGIN.md)。
 
 # Muse Video — 视频创作虚拟剧组引擎
 

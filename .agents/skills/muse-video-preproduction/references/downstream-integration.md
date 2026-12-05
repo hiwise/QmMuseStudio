@@ -2,7 +2,7 @@
 
 > **定位**：Muse Video 产出 Creative Package 后的下游工具路径。列出可选对接方案及选择指南。
 > **更新纪律**：新增下游工具时更新此文件，保持工具列表与实际配置一致。
-> **本地优先（QmMuseStudio）**：本项目已有 MUSE2API 与 `/studio` 工作台，逐镜渲染优先走 `muse-reference-studio`；下游能力与本文件中的 Seedance/ComfyUI 等并列，不要求另装。详见 `../LOCAL-INTEGRATION.md`。
+> QmMuseStudio 使用本地 MUSE2API 和 `/studio` 工作台。参见[工作台指南](../../../../docs/MUSE-STUDIO.md)。
 
 ---
 

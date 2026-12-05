@@ -1,26 +1,24 @@
 # 第三方来源与许可证
 
-本文件记录 QmMuseStudio 中新增工作台、skills 与提示词库的来源。上游原始 `LICENSE`、README 与作者信息均保留在对应目录。
+本文件记录 QmMuseStudio 工作台、前期策划工具与提示词库的来源。上游 `LICENSE`、README 与作者信息保留在对应目录。
 
-## 已安装的项目级 skills
+## 前期策划与提示词工具来源
 
 ### muse-video-prompt
 
 - 上游：https://github.com/masonmosen/muse-video-prompt-skill
 - 作者：Mason Mosen
 - 许可证：MIT
-- 安装位置：`.agents/skills/muse-video-prompt/`
+- 保留文件：`.agents/skills/muse-video-prompt/` 下的抽帧脚本与来源说明。
 - 上游许可证：`.agents/skills/muse-video-prompt/LICENSE`
-- 本项目改动：frontmatter 名称/描述、生成步骤改为本地 MUSE2API/CLI、长片接续说明、增加 `ORIGIN.md` 与 `LOCAL-INTEGRATION.md`、在 `references/model-notes.md` 与 `references/stitch-workflow.md` 顶部增加本地覆盖说明。
 
 ### muse-video-preproduction
 
 - 上游：https://github.com/LuoJiangYong/muse-video-skill
 - 作者：Hermes Agent + 钱多多
 - 许可证：MIT
-- 安装位置：`.agents/skills/muse-video-preproduction/`
+- 保留文件：`.agents/skills/muse-video-preproduction/` 下的脚本、案例、模板、结构化数据和来源说明。
 - 上游许可证：`.agents/skills/muse-video-preproduction/LICENSE`
-- 本项目改动：frontmatter 名称/描述、本地工作台说明、增加 `ORIGIN.md` 与 `LOCAL-INTEGRATION.md`、在 `references/downstream-integration.md` 增加 MUSE2API 路径。
 
 ## 已内置的提示词库
 

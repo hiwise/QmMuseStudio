@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -173,7 +174,7 @@ with tempfile.TemporaryDirectory() as home:
     seen_baselines = []
     guard.attachments = lambda: []
     guard._agent_count = lambda: 0
-    guard._send = lambda prompt: "clicked"
+    guard._send = Mock(return_value="clicked")
 
     def fake_wait(*args, baseline_sources=None, **kwargs):
         seen_baselines.append(set(baseline_sources))
@@ -184,6 +185,7 @@ with tempfile.TemporaryDirectory() as home:
         upload_bytes if src == "blob:upload" else result_bytes, "video/mp4", src)
     res = guard._generate_attached("x", "video", float("inf"), None, None,
                                    {hashlib.sha256(upload_bytes).hexdigest()})
+    guard._send.assert_called_once_with("x", single_submit=True)
     assert Path(res["path"]).read_bytes() == result_bytes
     assert "blob:upload" in seen_baselines[1]
     print("PASS: uploaded reference is never delivered as the generated result")

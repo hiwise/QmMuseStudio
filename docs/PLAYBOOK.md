@@ -48,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File start.ps1
 
 在 Codex 里直接说：
 
-> 用 `muse-video-preproduction` 给我做一条 30 秒短片。主题是……，受众是……，平台是竖屏。
+> 策划一条 30 秒竖屏短片，先给我剧本、逐镜分镜和参考素材清单。主题是……，受众是……。
 > 输出到 `workbench-data/projects/<slug>/plan/`，包含四份内容：
 > 1. 一句话创意与文学剧本；
 > 2. 分镜表，每镜不超过 10 秒，标注景别、动作、台词；
@@ -268,6 +268,7 @@ dry-run 不消耗额度，**每次改完提示词或参考都要重跑一次**�
 ```powershell
 .venv\Scripts\python.exe tools\muse_studio.py project video my-film `
   --shot 1 `
+  --confirm-submit `
   --wait `
   --out .\workbench-data\projects\my-film\output `
   --json
@@ -404,7 +405,7 @@ workbench-data/projects/my-film/
 
 需要一条新片时，直接复制这段并补全信息：
 
-> 用 `muse-canvas-studio` 和 `muse-video-preproduction` 帮我做一条视频。
+> 帮我策划一条视频。在当前打开的画布上按镜头组织素材，导出项目包并预检。
 > 主题：……；平台/画幅：……；总时长：……；风格：……；必须出现的角色/产品：……。
 > 先输出剧本、分镜表和每镜六段式提示词到 `workbench-data/projects/<slug>/plan/`，不要直接生成。
 > 我确认分镜后，再按画布导出、逐镜 dry-run、我确认后提交、抽帧验收、回推画布、最后拼接交付。

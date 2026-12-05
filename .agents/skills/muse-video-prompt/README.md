@@ -1,6 +1,6 @@
 # Muse Video Prompt Skill
 
-> **本项目安装名**：`muse-video-prompt`。本地执行入口是 `tools/muse_studio.py` 或 `/studio`；上游原 README 中的 CueShot/snapshot 说明仅作参考，本地差异见 `LOCAL-INTEGRATION.md` 和 `ORIGIN.md`。
+> 以下为上游项目说明。本地运行方式见[工作台指南](../../../docs/MUSE-STUDIO.md)，来源见 [ORIGIN.md](ORIGIN.md)。
 
 **A battle-tested workflow skill for Muse's built-in video generation (Muse Video): from prompt to final cut.**
 

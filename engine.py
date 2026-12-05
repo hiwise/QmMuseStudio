@@ -1155,7 +1155,7 @@ class MuseEngine:
         "b.click();return 'clicked';})()"
     )
 
-    def _send(self, prompt: str):
+    def _send(self, prompt: str, *, single_submit: bool = False):
         # 1. 确保 textarea 滚动到视口中央并获得真实焦点
         try:
             self.page.js("""(function(){
@@ -1207,9 +1207,11 @@ class MuseEngine:
             if res == "clicked":
                 clicked = "clicked"
                 break
+            if single_submit and res not in ("no-button", "disabled"):
+                return res
             time.sleep(0.08)
 
-        if clicked != "clicked":
+        if clicked != "clicked" and not single_submit:
             # 兜底：Ctrl+Enter 或普通 Enter
             for combo in ({"modifiers": 1}, {}):
                 for t in ("keyDown", "char", "keyUp"):
@@ -2142,7 +2144,7 @@ class MuseEngine:
         if time.monotonic() >= deadline:
             raise MuseGenerationError("任务准备超时，已停止发送")
         try:
-            sent = self._send(prompt)
+            sent = self._send(prompt, single_submit=True) if expect == "video" else self._send(prompt)
         except Exception as exc:  # noqa: BLE001 - the browser may have clicked before failing
             if expect == "video":
                 raise MuseSubmissionUnknownError(

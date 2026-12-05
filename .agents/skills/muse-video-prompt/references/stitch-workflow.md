@@ -1,6 +1,6 @@
 # 分段生成 → 拼接 → 验证工作流
 
-> **本地覆盖（QmMuseStudio）**：本地 `/v1/videos` 不暴露 `resume_from_snapshot_id`。改用“上一段最后一帧或整段结果视频作为下一段参考 + 人物/场景描述逐字复用”的方式保连贯；任务恢复只用 task id 查询，不重新提交。详见 `../LOCAL-INTEGRATION.md`。
+> QmMuseStudio 可使用上一段最后一帧或整段视频作为下一段的参考。参见[工作台指南](../../../../docs/MUSE-STUDIO.md)。
 
 ## 拆段
 - 按节拍拆，每段 ≤10 秒，每段 2-3 个镜头。

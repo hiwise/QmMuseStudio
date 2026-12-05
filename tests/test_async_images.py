@@ -267,8 +267,10 @@ async def check(source, home):
         assert full.status_code == 429
         print("bounded_queue=PASS")
         pending = module.store.create_task("image", "interrupted fixture")
+        pending_video = module.store.create_task("video", "interrupted fixture")
         await module._startup()
         assert module.store.get_task(pending["id"])["status"] == "failed"
+        assert module.store.get_task(pending_video["id"])["status"] == "unknown"
         print("restart_marks_interrupted_tasks_failed=PASS")
     print("PASS async image API regression")
 

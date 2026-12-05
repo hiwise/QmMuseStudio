@@ -1,7 +1,7 @@
 # _TEMPLATE.md — 场景文档模板
 
 > 使用说明：复制此文件为 `references/scenes/<scene-id>.md`，按模板填写。
-> 场景 ID 必须与 SKILL.md 路由树中定义的值一致。运行 `python scripts/build_index.py --list-scenes` 查看当前可用值。
+> 运行 `python scripts/build_index.py --list-scenes` 查看可用的场景 ID。
 >
 > **写作原则**：
 > - 场景特征要具体可量化（「灯光可控度 100%」比「灯光很好」有效 100 倍）

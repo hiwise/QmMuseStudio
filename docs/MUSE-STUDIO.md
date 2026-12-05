@@ -24,24 +24,6 @@ powershell -ExecutionPolicy Bypass -File start.ps1
 .venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 18610
 ```
 
-## 安装的项目级 skills
-
-技能位于 `.agents/skills/`，只在本项目生效。
-
-| Skill | 来源 | License | 职责 |
-|---|---|---|---|
-| `muse-reference-studio` | 本项目新增 | MIT | 总编排：锚点、多模态参考、CLI/网页、生成与验收 |
-| `muse-canvas-studio` | 本项目新增 | MIT | 无限画布 × 工作台：镜头分组、导出、生成、回推 |
-| `muse-video-preproduction` | `LuoJiangYong/muse-video-skill` | MIT | 前期策划、剧本、分镜、角色卡、Creative Package |
-| `muse-video-prompt` | `masonmosen/muse-video-prompt-skill` | MIT | 六段式提示词、单段生成、抽帧验证 |
-
-推荐路由：
-
-1. 用户要“策划/写脚本/画分镜” → `muse-video-preproduction`
-2. 用户要“改提示词/解释为什么不像” → `muse-video-prompt`
-3. 用户要“在画布上选好了/导出/回推结果” → `muse-canvas-studio`
-4. 用户要“直接生成/用参考图或参考视频/管理镜头” → `muse-reference-studio`
-
 ## 无限画布协作
 
 无限画布负责视觉决策，`/studio` 负责单镜精修，Codex 负责编排。画布页面必须保持打开；关闭页面后，`export` 和 `push` 会失败。
@@ -114,6 +96,7 @@ shots/shot-01.md
 ```powershell
 .venv\Scripts\python.exe tools\muse_studio.py project video demo `
   --shot 1 `
+  --confirm-submit `
   --wait `
   --out .\workbench-data\projects\demo\output `
   --json
@@ -190,6 +173,7 @@ shots/shot-01.md
   --ref refs\motion-reference.mp4 `
   --duration 10 `
   --size 9:16 `
+  --confirm-submit `
   --wait `
   --out projects\demo\output
 ```
@@ -198,7 +182,7 @@ shots/shot-01.md
 - `--ref` 可重复；顺序决定 `[图N]`、`[视频N]`、`[音频N]`、`[文档N]` 的编号。
 - `--duration`：`5`、`6`、`8`、`10`。
 - `--size`：`16:9`、`9:16`、`1:1`、`4:3`、`3:4`。
-- `--wait`：提交后等待，并默认下载 MP4；加 `--no-download` 只等待。
+- 用户确认后加 `--confirm-submit`。使用 `--wait` 轮询并下载 MP4，加 `--no-download` 只轮询。
 - `--dry-run`：只做文件/大小/提示词校验，不提交、不消耗额度。
 - `--json`：机器可读输出。
 
@@ -230,7 +214,7 @@ shots/shot-01.md
 
 ## 参考素材协议
 
-本地 `POST /v1/videos` 的参考素材放在 `images` 数组，按顺序上传。提示词用同类序号引用：
+本地 `POST /v1/videos` 使用 JSON 布尔值 `"confirm_submit": true` 确认提交。参考素材按上传顺序放进 `images` 数组，提示词按素材类型编号。
 
 ```text
 [图1] 锁定角色脸型、发型与服装；
@@ -313,10 +297,6 @@ ffmpeg -y -sseof -0.2 -i segment-01.mp4 -frames:v 1 segment-01-last.png
 ## 相关文档
 
 - `docs/PLAYBOOK.md`：从剧本、分镜、画布搭景到生成、验收、拼接交付的完整实操手册
-- `README.md`：muse2api 网关、账号池、API 接口
+- `README.md`：安装与首次使用
 - `canvas-data/README.md`：无限画布与本地渠道
-- `.agents/skills/muse-reference-studio/SKILL.md`：总编排 skill
-- `.agents/skills/muse-canvas-studio/SKILL.md`：无限画布 × 工作台 × Codex 流程
-- `.agents/skills/muse-video-prompt/LOCAL-INTEGRATION.md`：提示词 skill 的本地差异
-- `.agents/skills/muse-video-preproduction/LOCAL-INTEGRATION.md`：前期 skill 的交接方式
 - `THIRD_PARTY_NOTICES.md`：第三方来源、作者与许可证

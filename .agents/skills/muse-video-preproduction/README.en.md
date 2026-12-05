@@ -1,5 +1,7 @@
 [简体中文](README.md) ｜ **English**
 
+> The documentation below describes the upstream project. See the [Reference Studio guide](../../../docs/MUSE-STUDIO.md) for local usage and [ORIGIN.md](ORIGIN.md) for attribution.
+
 # Muse Video — Virtual Film-Crew Engine for Video Creation
 
 Everything a video needs before it shoots: script, storyboard, art direction and prompts — compiled into model-ready call instructions for downstream video models. A 38-case technique library × a six-role crew, as your virtual film crew.

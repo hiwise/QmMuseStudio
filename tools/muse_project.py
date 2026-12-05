@@ -9,6 +9,7 @@ the whole directory can be moved or backed up without rewriting metadata.
 from __future__ import annotations
 
 import json
+import mimetypes
 import os
 import re
 import tempfile
@@ -41,6 +42,53 @@ ROLE_TOKEN = {
 
 class ProjectError(RuntimeError):
     """A user-facing project-package error."""
+
+
+MUSE_IMAGE_TOOL = "muse-image"
+
+
+def image_anchor(ref: dict[str, Any]) -> bool:
+    mime = str(ref.get("mime") or mimetypes.guess_type(str(ref.get("file") or ""))[0] or "")
+    return ref.get("kind") == "image" or mime.startswith("image/")
+
+
+def reference_source(ref: dict[str, Any]) -> dict[str, Any]:
+    source = ref.get("source")
+    return source if isinstance(source, dict) else {}
+
+
+def provenance_issues(manifest: dict[str, Any]) -> list[tuple[list, dict, str]]:
+    active = [(manifest.get("anchors") or [], True)]
+    active.extend((shot.get("refs") or [], False) for shot in manifest.get("shots") or [])
+    rejected = []
+    for refs, anchor in active:
+        for ref in refs:
+            if not isinstance(ref, dict):
+                continue
+            tool = str(reference_source(ref).get("tool") or "").strip().lower()
+            if tool in {"image_gen", "image_gen.imagegen"}:
+                rejected.append((refs, ref, tool))
+            elif anchor and image_anchor(ref) and reference_source(ref).get("tool") != MUSE_IMAGE_TOOL:
+                rejected.append((refs, ref, f"来源必须是 {MUSE_IMAGE_TOOL}（当前：{tool or '未登记'}）"))
+    return rejected
+
+
+def require_reference_provenance(manifest: dict[str, Any]) -> None:
+    rejected = provenance_issues(manifest)
+    if rejected:
+        detail = "、".join(f"{ref.get('file') or '(无文件名)'}: {reason}" for _, ref, reason in rejected)
+        raise ProjectError(f"参考来源校验失败：{detail}。运行 project quarantine 隔离后再预检。")
+
+
+def quarantine_references(manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    issues = provenance_issues(manifest)
+    quarantined = []
+    for refs, ref, reason in issues:
+        refs.remove(ref)
+        quarantined.append({"reference": ref, "reason": reason})
+    if quarantined:
+        manifest.setdefault("quarantined_refs", []).extend(quarantined)
+    return quarantined
 
 
 def utc_now() -> str:

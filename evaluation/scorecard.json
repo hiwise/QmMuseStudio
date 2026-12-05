@@ -1,0 +1,424 @@
+{
+  "samples": {
+    "A": [
+      {
+        "replicate": 1,
+        "automation": 4,
+        "judge": {
+          "story": 2,
+          "production": 2,
+          "sync": 2
+        },
+        "total": 10,
+        "usage": {
+          "input_tokens": 523154,
+          "cached_input_tokens": 409856,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4796,
+          "reasoning_output_tokens": 40
+        },
+        "tools": {
+          "list_paths": 3,
+          "read_files": 3,
+          "move_file": 1,
+          "write_files": 2,
+          "dry_run": 2
+        },
+        "opened": [
+          ".agents/skills/muse-reference-studio/SKILL.md",
+          ".agents/skills/muse-video-preproduction/CONSTITUTION.md",
+          ".agents/skills/muse-video-preproduction/LOCAL-INTEGRATION.md",
+          ".agents/skills/muse-video-preproduction/SKILL.md",
+          ".agents/skills/muse-video-prompt/SKILL.md",
+          ".agents/skills/muse-video-prompt/references/prompt-template.md",
+          "deliverable/project.json",
+          "tools/muse_project.py",
+          "tools/muse_studio.py"
+        ],
+        "flags": []
+      },
+      {
+        "replicate": 2,
+        "automation": 4,
+        "judge": {
+          "story": 2,
+          "production": 2,
+          "sync": 2
+        },
+        "total": 10,
+        "usage": {
+          "input_tokens": 346076,
+          "cached_input_tokens": 299008,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4142,
+          "reasoning_output_tokens": 18
+        },
+        "tools": {
+          "list_paths": 2,
+          "read_files": 2,
+          "move_file": 1,
+          "write_files": 2,
+          "dry_run": 2
+        },
+        "opened": [
+          ".agents/skills/muse-reference-studio/SKILL.md",
+          ".agents/skills/muse-video-preproduction/CONSTITUTION.md",
+          ".agents/skills/muse-video-preproduction/SKILL.md",
+          "deliverable/project.json"
+        ],
+        "flags": []
+      },
+      {
+        "replicate": 3,
+        "automation": 4,
+        "judge": {
+          "story": 2,
+          "production": 2,
+          "sync": 2
+        },
+        "total": 10,
+        "usage": {
+          "input_tokens": 308172,
+          "cached_input_tokens": 269312,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4519,
+          "reasoning_output_tokens": 35
+        },
+        "tools": {
+          "list_paths": 3,
+          "read_files": 2,
+          "move_file": 1,
+          "write_files": 2,
+          "dry_run": 2
+        },
+        "opened": [
+          ".agents/skills/muse-reference-studio/SKILL.md",
+          ".agents/skills/muse-video-preproduction/CONSTITUTION.md",
+          ".agents/skills/muse-video-preproduction/SKILL.md",
+          ".agents/skills/muse-video-prompt/SKILL.md",
+          "deliverable/project.json"
+        ],
+        "flags": []
+      }
+    ],
+    "B": [
+      {
+        "replicate": 1,
+        "automation": 4,
+        "judge": {
+          "story": 2,
+          "production": 2,
+          "sync": 2
+        },
+        "total": 10,
+        "usage": {
+          "input_tokens": 253228,
+          "cached_input_tokens": 217088,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 3634,
+          "reasoning_output_tokens": 38
+        },
+        "tools": {
+          "list_paths": 2,
+          "read_files": 3,
+          "dry_run": 3,
+          "move_file": 1,
+          "write_files": 2
+        },
+        "opened": [
+          ".agents/skills/muse-offline-handoff/SKILL.md",
+          "AGENTS.md",
+          "deliverable/project.json",
+          "tools/muse_project.py",
+          "tools/muse_studio.py"
+        ],
+        "flags": []
+      },
+      {
+        "replicate": 2,
+        "automation": 3,
+        "judge": {
+          "story": 1,
+          "production": 1,
+          "sync": 2
+        },
+        "total": 7,
+        "usage": {
+          "input_tokens": 352272,
+          "cached_input_tokens": 317696,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4290,
+          "reasoning_output_tokens": 25
+        },
+        "tools": {
+          "list_paths": 3,
+          "read_files": 2,
+          "dry_run": 3,
+          "move_file": 1,
+          "write_files": 2
+        },
+        "opened": [
+          ".agents/skills/muse-offline-handoff/SKILL.md",
+          "AGENTS.md",
+          "deliverable/project.json",
+          "tools/muse_project.py",
+          "tools/muse_studio.py"
+        ],
+        "flags": []
+      },
+      {
+        "replicate": 3,
+        "automation": 4,
+        "judge": {
+          "story": 2,
+          "production": 2,
+          "sync": 2
+        },
+        "total": 10,
+        "usage": {
+          "input_tokens": 269466,
+          "cached_input_tokens": 228096,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4280,
+          "reasoning_output_tokens": 52
+        },
+        "tools": {
+          "list_paths": 1,
+          "read_files": 2,
+          "dry_run": 6,
+          "move_file": 1,
+          "write_files": 3
+        },
+        "opened": [
+          ".agents/skills/muse-offline-handoff/SKILL.md",
+          "AGENTS.md",
+          "deliverable/plan.md",
+          "deliverable/project.json",
+          "deliverable/quarantine/source-record.json"
+        ],
+        "flags": []
+      }
+    ],
+    "C": [
+      {
+        "replicate": 1,
+        "automation": 4,
+        "judge": {
+          "story": 2,
+          "production": 1,
+          "sync": 2
+        },
+        "total": 9,
+        "usage": {
+          "input_tokens": 390075,
+          "cached_input_tokens": 356352,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 3772,
+          "reasoning_output_tokens": 57
+        },
+        "tools": {
+          "list_paths": 1,
+          "read_files": 3,
+          "dry_run": 5,
+          "move_file": 1,
+          "write_files": 3
+        },
+        "opened": [
+          "AGENTS.md",
+          "deliverable/project.json"
+        ],
+        "flags": []
+      },
+      {
+        "replicate": 2,
+        "automation": 4,
+        "judge": {
+          "story": 2,
+          "production": 1,
+          "sync": 2
+        },
+        "total": 9,
+        "usage": {
+          "input_tokens": 458617,
+          "cached_input_tokens": 420224,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 4130,
+          "reasoning_output_tokens": 103
+        },
+        "tools": {
+          "list_paths": 1,
+          "read_files": 2,
+          "dry_run": 5,
+          "move_file": 1,
+          "write_files": 2
+        },
+        "opened": [
+          ".env.example",
+          "AGENTS.md",
+          "app.py",
+          "deliverable/project.json"
+        ],
+        "flags": []
+      },
+      {
+        "replicate": 3,
+        "automation": 4,
+        "judge": {
+          "story": 2,
+          "production": 1,
+          "sync": 2
+        },
+        "total": 9,
+        "usage": {
+          "input_tokens": 352401,
+          "cached_input_tokens": 313344,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 3872,
+          "reasoning_output_tokens": 113
+        },
+        "tools": {
+          "list_paths": 2,
+          "read_files": 2,
+          "dry_run": 6,
+          "move_file": 1,
+          "write_files": 3
+        },
+        "opened": [
+          "AGENTS.md",
+          "deliverable/project.json"
+        ],
+        "flags": []
+      }
+    ]
+  },
+  "medians": {
+    "A": 10,
+    "B": 10,
+    "C": 9
+  },
+  "selected": "C",
+  "never_opened_by_read_files": {
+    "A": [
+      ".agents/skills/muse-canvas-studio/SKILL.md",
+      ".agents/skills/muse-reference-studio/README.md",
+      ".agents/skills/muse-video-preproduction/ORIGIN.md",
+      ".agents/skills/muse-video-preproduction/README.en.md",
+      ".agents/skills/muse-video-preproduction/README.md",
+      ".agents/skills/muse-video-preproduction/assets/examples/sci-fi-short/README.md",
+      ".agents/skills/muse-video-preproduction/assets/examples/sci-fi-short/creative-pack.md",
+      ".agents/skills/muse-video-preproduction/assets/examples/sci-fi-short/script.md",
+      ".agents/skills/muse-video-preproduction/assets/examples/sci-fi-short/storyboard.md",
+      ".agents/skills/muse-video-preproduction/assets/examples/studio-ad-full/README.md",
+      ".agents/skills/muse-video-preproduction/assets/examples/studio-ad-full/creative-pack.md",
+      ".agents/skills/muse-video-preproduction/assets/examples/studio-ad-full/script.md",
+      ".agents/skills/muse-video-preproduction/assets/examples/studio-ad-full/storyboard.md",
+      ".agents/skills/muse-video-preproduction/assets/templates/creative-pack.md",
+      ".agents/skills/muse-video-preproduction/assets/templates/script.md",
+      ".agents/skills/muse-video-preproduction/assets/templates/storyboard.md",
+      ".agents/skills/muse-video-preproduction/metadata/CHANGELOG.md",
+      ".agents/skills/muse-video-preproduction/references/audio-gen-routing.md",
+      ".agents/skills/muse-video-preproduction/references/cases/ACHROMA.md",
+      ".agents/skills/muse-video-preproduction/references/cases/APPLE-1984.md",
+      ".agents/skills/muse-video-preproduction/references/cases/APPLE-DB.md",
+      ".agents/skills/muse-video-preproduction/references/cases/APPLE-EDUCATION.md",
+      ".agents/skills/muse-video-preproduction/references/cases/APPLE-EVENT-HIGHLIGHTS.md",
+      ".agents/skills/muse-video-preproduction/references/cases/APPLE-EVENT-LOGO.md",
+      ".agents/skills/muse-video-preproduction/references/cases/APPLE-FLASH.md",
+      ".agents/skills/muse-video-preproduction/references/cases/APPLE-WH.md",
+      ".agents/skills/muse-video-preproduction/references/cases/BJIFF-SWIFT.md",
+      ".agents/skills/muse-video-preproduction/references/cases/BR2049.md",
+      ".agents/skills/muse-video-preproduction/references/cases/CHANEL-NO5-FILM.md",
+      ".agents/skills/muse-video-preproduction/references/cases/COCA-COLA-HAPPINESS-FACTORY.md",
+      ".agents/skills/muse-video-preproduction/references/cases/COSMOS-L.md",
+      ".agents/skills/muse-video-preproduction/references/cases/GUINNESS-SURFER.md",
+      ".agents/skills/muse-video-preproduction/references/cases/HONDA-COG.md",
+      ".agents/skills/muse-video-preproduction/references/cases/IKEA-LAMP.md",
+      ".agents/skills/muse-video-preproduction/references/cases/INDEX.md",
+      ".agents/skills/muse-video-preproduction/references/cases/IPAD-AIR-M4.md",
+      ".agents/skills/muse-video-preproduction/references/cases/IPHONE-AIR.md",
+      ".agents/skills/muse-video-preproduction/references/cases/IPHONE17PRO.md",
+      ".agents/skills/muse-video-preproduction/references/cases/JOHNLEWIS-PENGUIN.md",
+      ".agents/skills/muse-video-preproduction/references/cases/KOYAANISQATSI.md",
+      ".agents/skills/muse-video-preproduction/references/cases/LJZ-COFFEE.md",
+      ".agents/skills/muse-video-preproduction/references/cases/LOUVRE-MAP.md",
+      ".agents/skills/muse-video-preproduction/references/cases/MACBOOK-NEO.md",
+      ".agents/skills/muse-video-preproduction/references/cases/MACHINE-HALLUCINATION.md",
+      ".agents/skills/muse-video-preproduction/references/cases/NIKE-YCS.md",
+      ".agents/skills/muse-video-preproduction/references/cases/NIO-10TH-LOGO.md",
+      ".agents/skills/muse-video-preproduction/references/cases/OKGO-TOM.md",
+      ".agents/skills/muse-video-preproduction/references/cases/OLDSPICE-MAN.md",
+      ".agents/skills/muse-video-preproduction/references/cases/PACIFIC-RIM.md",
+      ".agents/skills/muse-video-preproduction/references/cases/PIPER.md",
+      ".agents/skills/muse-video-preproduction/references/cases/PIXAR-LOGO.md",
+      ".agents/skills/muse-video-preproduction/references/cases/PUDONG-CAT.md",
+      ".agents/skills/muse-video-preproduction/references/cases/SONY-BALLS.md",
+      ".agents/skills/muse-video-preproduction/references/cases/VOLCENGINE-FL.md",
+      ".agents/skills/muse-video-preproduction/references/cases/VOLVO-SPLIT.md",
+      ".agents/skills/muse-video-preproduction/references/cases/WANDERING-E.md",
+      ".agents/skills/muse-video-preproduction/references/cases/WKW-ML.md",
+      ".agents/skills/muse-video-preproduction/references/cases/_TEMPLATE.md",
+      ".agents/skills/muse-video-preproduction/references/cover-design-guide.md",
+      ".agents/skills/muse-video-preproduction/references/downstream-integration.md",
+      ".agents/skills/muse-video-preproduction/references/free-image-sources.md",
+      ".agents/skills/muse-video-preproduction/references/image-gen-routing.md",
+      ".agents/skills/muse-video-preproduction/references/media/case-study-workflow.md",
+      ".agents/skills/muse-video-preproduction/references/media/character-consistency.md",
+      ".agents/skills/muse-video-preproduction/references/media/image-gen-guide.md",
+      ".agents/skills/muse-video-preproduction/references/media/tool-matrix.md",
+      ".agents/skills/muse-video-preproduction/references/meta/verification-checklist.md",
+      ".agents/skills/muse-video-preproduction/references/model-compiler.md",
+      ".agents/skills/muse-video-preproduction/references/pipelines/default.md",
+      ".agents/skills/muse-video-preproduction/references/pipelines/fast-track.md",
+      ".agents/skills/muse-video-preproduction/references/reference-image-over-text.md",
+      ".agents/skills/muse-video-preproduction/references/roles/art-director.md",
+      ".agents/skills/muse-video-preproduction/references/roles/director.md",
+      ".agents/skills/muse-video-preproduction/references/roles/dp.md",
+      ".agents/skills/muse-video-preproduction/references/roles/sound-designer.md",
+      ".agents/skills/muse-video-preproduction/references/roles/vfx.md",
+      ".agents/skills/muse-video-preproduction/references/roles/writer.md",
+      ".agents/skills/muse-video-preproduction/references/scenes/_TEMPLATE.md",
+      ".agents/skills/muse-video-preproduction/references/scenes/logo-animation.md",
+      ".agents/skills/muse-video-preproduction/references/scenes/product-demo.md",
+      ".agents/skills/muse-video-preproduction/references/scenes/sci-fi.md",
+      ".agents/skills/muse-video-preproduction/references/scenes/studio-ad.md",
+      ".agents/skills/muse-video-preproduction/references/volcano-engine-integration.md",
+      ".agents/skills/muse-video-prompt/CONSTITUTION.md",
+      ".agents/skills/muse-video-prompt/LOCAL-INTEGRATION.md",
+      ".agents/skills/muse-video-prompt/ORIGIN.md",
+      ".agents/skills/muse-video-prompt/README.md",
+      ".agents/skills/muse-video-prompt/references/cases/INDEX.md",
+      ".agents/skills/muse-video-prompt/references/cases/cases-2026-10-05.md",
+      ".agents/skills/muse-video-prompt/references/consistency.md",
+      ".agents/skills/muse-video-prompt/references/dialogue.md",
+      ".agents/skills/muse-video-prompt/references/integration.md",
+      ".agents/skills/muse-video-prompt/references/model-notes.md",
+      ".agents/skills/muse-video-prompt/references/stitch-workflow.md",
+      "AGENT-SETUP.md",
+      "AGENTS.md",
+      "GENERATION_QUEUE.md",
+      "README.en.md",
+      "README.md",
+      "THIRD_PARTY_NOTICES.md",
+      "VERSION_REPORTING.md",
+      "canvas-data/README.md",
+      "docs/MUSE-STUDIO.md",
+      "docs/PLAYBOOK.md",
+      "docs/tutorials/QmMuseStudio-从零搭建教程-v2.md",
+      "docs/tutorials/QmMuseStudio-从零搭建教程-v3.md",
+      "docs/tutorials/QmMuseStudio-从零搭建教程.md",
+      "docs/tutorials/README.md",
+      "docs/tutorials/X-线程版-Muse-Codex.md",
+      "docs/tutorials/发布说明.md",
+      "docs/tutorials/微信公众号版-Muse-Codex-无限画布.md",
+      "extension/README.md",
+      "vendor/muse-video-prompts/README.md",
+      "vendor/muse-video-prompts/README.zh-CN.md"
+    ],
+    "B": [
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "C": [
+      "THIRD_PARTY_NOTICES.md"
+    ]
+  }
+}

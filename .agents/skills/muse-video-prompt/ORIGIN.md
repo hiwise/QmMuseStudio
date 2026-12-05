@@ -14,4 +14,4 @@
 4. 新增 `LOCAL-INTEGRATION.md`，记录本地接口、参考素材顺序、预算与验证清单。
 5. 上游 README、CONSTITUTION、references、cases 与脚本均保留，未删除作者信息。
 
-上游 references 中仍可能出现其原始宿主环境的工具名（例如 `media.generate_video`、`cinematic-shot-design`、`ai-director-video-review`）。在本项目中以 `SKILL.md` 和 `LOCAL-INTEGRATION.md` 的说明为准；不存在的工具不得假装调用。
+本地 CLI 和工作台用法见[工作台指南](../../../docs/MUSE-STUDIO.md)。

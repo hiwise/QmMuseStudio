@@ -1,7 +1,6 @@
 # 参考图优于文字描述 — Reference Image Over Text
 
 > **角色**：参考图引用链的权威源 —— 全管线引用纪律 + 编译器检测规则。用户提供的参考照片（角色外观、场景实景）中的视觉信息，不应在 Project State 或 prompt 中用大段文字重新描述；参考图直接对接下游工具（Seedance reference_image），文字层只负责参考图覆盖不到的部分（构图 / 色调 / 运镜 / 氛围）。
-> **被依赖**：roles/art-director.md（步骤 0）· roles/dp.md
 > **宪法位置**：`references/reference-image-over-text.md` — 交叉关注点，放 references 根目录。
 > **最后更新**：2026-09-29 | v0.33.0
 
@@ -22,13 +21,13 @@
 ### 编译器检测规则（Phase 7.5）
 
 - `compiled_prompt` 中出现参考图已有视觉特征的文字重述 → `_quality.warnings` 追加：「image_ref_N 已含 [该特征]，prompt 重复描述 → 建议删除」
-- 干跑清单已含「所有 image_ref file_id 在 file_registry 中可查」（见 `references/model-compiler.md` §干跑验证清单）
+- 预检时校验每个 image_ref file_id 均已登记在 file_registry。
 
 ---
 
 ## 资产引用协议（批次 F1 / v0.33.0）
 
-> 参考图与生图产物按「资产」分类登记，统一引用。登记落点＝顶层 `file_registry` 条目的 `asset` 三键（asset_type / asset_id / is_canonical）；生成门禁与登记动作见 `pipelines/default.md`（Phase 3.5 步骤 0.5 / 3.5 · Phase 6 步骤 5b）。
+> 参考图与生图产物按「资产」分类登记，统一引用。登记落点＝顶层 `file_registry` 条目的 `asset` 三键（asset_type / asset_id / is_canonical）。
 
 | 资产类型 | `asset_type` | `asset_id` 规范 | 代表图（canonical）生成形式 | 登记阶段 |
 |---------|--------------|----------------|---------------------------|---------|
@@ -36,7 +35,7 @@
 | 产品主体 | `product` | `prod_<slug>` | 三视图、顶视图等 | Phase 3.5（门禁选定） |
 | 关键分镜 | `key_shot` | `shot_p<panel_id>` | 分镜 panel 生成图 | Phase 6 步骤 5b |
 | 关键道具 | `prop` | `prop_<slug>` | 预留（暂不主动生成） | 预留 |
-| 音频资产 | `audio` | `audio_<slug>` | 音乐 / 配音 / 音效产物（按路线生成后登记——见 `audio-gen-routing.md`） | Phase 5 后（按路线） |
+| 音频资产 | `audio` | `audio_<slug>` | 音乐 / 配音 / 音效产物 | Phase 5 后（按路线） |
 
 - **canonical 优先级**：用户原照 > 生成图——生成图不得顶替用户原照充当 `image_ref`；每资产至多 1 张 canonical。
 - **枚举可扩展**：以上为「分开枚举、不全部罗列」的起始集合，新增按 additive 方式扩展（schema enum 追加）。
@@ -137,7 +136,3 @@ Scene: 窗外广州塔银灰塔身居中偏左，猎德大桥红色拱形跨江.
 - 「猫特征不赘述直接传下游」
 - 「不需要额外大段提取已有真实参考的场景/人物/对象本身的文字特征」
 - 「车窗外的描述也直接引用参考图片，提示词主要描述画面构图、色调、运镜等，参考图有的不需要再赘述」
-
----
-
-> 相关：`references/free-image-sources.md`（免版权图源 —— 搜索获取的实景图同走本引用纪律）。

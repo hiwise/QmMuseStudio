@@ -11,10 +11,23 @@ from unittest.mock import Mock, patch
 import requests
 from pydantic import ValidationError
 
-from tools import muse_canvas, muse_project, muse_studio
+from tools import lint_agent_contract, muse_canvas, muse_project, muse_studio
 
 
 class AgentContractTests(unittest.TestCase):
+    def test_bilingual_readme_rejects_regressions(self):
+        for name in lint_agent_contract.SECTIONS:
+            source = (lint_agent_contract.ROOT / name).read_text(encoding="utf-8")
+            self.assertEqual(lint_agent_contract.readme_problems(name, source), [])
+            for mutated in (
+                source + "\n## COOL AI\n",
+                source.replace("https://x.com/hiwise_aigc", "https://x.com/other"),
+                source.replace("git clone ", "git fetch "),
+                source.replace("CC BY 4.0", "MIT"),
+            ):
+                with self.subTest(name=name, mutated=mutated[-60:]):
+                    self.assertTrue(lint_agent_contract.readme_problems(name, mutated))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -130,6 +143,9 @@ class AgentContractTests(unittest.TestCase):
 
         with self.assertRaises(ValidationError):
             app.VideoRequest(prompt="A close-up.")
+        for value in (False, 1, "true", None):
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                app.VideoRequest(prompt="A close-up.", confirm_submit=value)
         request = app.VideoRequest(prompt="A close-up.", confirm_submit=True)
         self.assertTrue(request.confirm_submit)
 
@@ -201,10 +217,13 @@ class AgentContractTests(unittest.TestCase):
             result = asyncio.run(app.create_video(
                 app.VideoRequest(prompt="A close-up.", confirm_submit=True)))
         deadline = time.monotonic() + 2
-        while not update_task.called and time.monotonic() < deadline:
+        statuses = []
+        while time.monotonic() < deadline:
+            statuses = [call.kwargs.get("status") for call in update_task.call_args_list]
+            if "unknown" in statuses or "failed" in statuses:
+                break
             time.sleep(0.01)
         self.assertEqual(result["task_id"], "task-unknown")
-        statuses = [call.kwargs.get("status") for call in update_task.call_args_list]
         self.assertIn("unknown", statuses)
         self.assertNotIn("failed", statuses)
 
@@ -216,11 +235,11 @@ class AgentContractTests(unittest.TestCase):
             "error": "提交状态未知，禁止重提",
         }
         with (patch.object(muse_studio, "request_json", return_value=response.json()) as request,
-              patch.object(muse_studio.time, "sleep") as sleep):
+              patch.object(muse_studio.time, "sleep", side_effect=AssertionError("unexpected poll")) as sleep):
             code = muse_studio.wait_for_task(
                 "http://127.0.0.1:1",
                 "task-unknown",
-                timeout=0,
+                timeout=900,
                 poll_interval=5,
                 download=False,
                 out_dir=self.root,
@@ -236,6 +255,21 @@ class AgentContractTests(unittest.TestCase):
         submission = source.index('api("/v1/videos"')
         self.assertLess(confirmation, submission)
         self.assertIn("confirm_submit: true", source)
+
+    def test_video_browser_send_stops_after_ambiguous_click(self):
+        from engine import MuseEngine
+
+        engine = object.__new__(MuseEngine)
+        engine.page = Mock()
+        engine.page.js.side_effect = [None, '{"x":10,"y":10}', 10]
+        with (patch.object(engine, "_click_send", side_effect=["disabled", "error", "clicked"]) as click,
+              patch("engine.time.sleep")):
+            self.assertEqual(engine._send("A close-up.", single_submit=True), "error")
+        self.assertEqual(click.call_count, 2)
+        self.assertEqual(
+            [call.args[0] for call in engine.page.send.call_args_list],
+            ["Input.dispatchMouseEvent", "Input.dispatchMouseEvent"],
+        )
 
 
 if __name__ == "__main__":

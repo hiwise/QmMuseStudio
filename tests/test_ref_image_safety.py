@@ -208,6 +208,8 @@ async def check_endpoints(home, data_url):
                     body = {"prompt": "fixture", "async": async_mode,
                             field: [{"image_url": value}]
                             if field == "images" else value}
+                    if endpoint == "/v1/videos":
+                        body["confirm_submit"] = True
                     opener = Mock()
                     opener.open.side_effect = redirect("http://private.example/ref")
                     dns = lambda host, *a, **kw: addresses(

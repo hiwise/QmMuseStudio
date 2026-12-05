@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-QmMuseStudio 是一个本地 Muse 视频创作工作区，可以配合 Codex 或其他 Agent Harness 使用。它集成了 MUSE2API 网关、用于设计和生成镜头的全能参考工作台、Infinite Canvas 无限画布，以及四个项目级 Skill。
+QmMuseStudio 是一个本地 Muse 视频创作工作区，可以配合 Codex 或其他 Agent Harness 使用。它集成了 MUSE2API 网关、用于设计和生成镜头的全能参考工作台，以及 Infinite Canvas 无限画布。
 
 ## 通过 Agent Harness 一键安装
 
@@ -39,7 +39,6 @@ npx -y @basketikun/infinite-canvas@latest serve --data-dir ./canvas-data --port 
 | 全能参考工作台 | 管理项目锚点和各镜头的图片、视频、音频与文档参考，组装六段式提示词，查看并复用生成的片段。 |
 | `tools/muse_studio.py` | 自检服务、搜索内置提示词库、预检镜头请求，以及提交或查询生成任务。 |
 | `tools/muse_canvas.py` | 在已打开的画布与项目包之间导入、导出镜头分组和参考素材，并将生成结果推回画布。 |
-| `.agents/skills/` | 内置四个 Skill，覆盖前期策划、提示词编写、本地工作台生成和无限画布协作。 |
 
 使用项目虚拟环境运行 CLI。Windows 使用 `.venv\Scripts\python.exe`，macOS 或 Linux 使用 `.venv/bin/python`。先执行 `tools/muse_studio.py doctor --json` 自检，再用 `video --dry-run` 预检镜头。项目锚点图使用本地 `muse-image` 生成。提交真实视频任务前须获得用户明确确认。任务超时后，用原任务 ID 查询状态。[项目规则](AGENTS.md)
 
@@ -57,8 +56,8 @@ npx -y @basketikun/infinite-canvas@latest serve --data-dir ./canvas-data --port 
 | --- | --- | --- |
 | [MUSE2API](https://github.com/czg86389-hub/muse2api) | 提供本地 Muse 网关、OpenAI 兼容 API 和账号管理 | MIT |
 | [Infinite Canvas](https://github.com/basketikun/infinite-canvas) | 提供素材编排、镜头分组和片段回看所用的无限画布 | MIT |
-| [muse-video-skill](https://github.com/LuoJiangYong/muse-video-skill) | 提供项目内 `muse-video-preproduction` 的剧本、分镜和资产策划基础 | MIT |
-| [muse-video-prompt-skill](https://github.com/masonmosen/muse-video-prompt-skill) | 提供项目内 `muse-video-prompt` 的提示词结构与单镜验证流程 | MIT |
+| [muse-video-skill](https://github.com/LuoJiangYong/muse-video-skill) | 提供前期策划脚本、分镜模板和案例 | MIT |
+| [muse-video-prompt-skill](https://github.com/masonmosen/muse-video-prompt-skill) | 为六段式提示词和单镜验收流程提供参考 | MIT |
 | [muse-video-prompts](https://github.com/apimodels/muse-video-prompts) | 提供工作台内置的 205 条视频提示词示例 | CC BY 4.0 |
 
 [项目许可证](LICENSE) · [第三方来源与许可证](THIRD_PARTY_NOTICES.md) · [提示词库许可证](vendor/muse-video-prompts/LICENSE)

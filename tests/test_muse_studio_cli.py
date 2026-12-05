@@ -17,13 +17,9 @@ PNG_BYTES = base64.b64decode(
     "+A8AAQUBAScY42YAAAAASUVORK5CYII="
 )
 
-TEMP_ROOT = ROOT / ".tmp" / "test-muse-studio"
-TEMP_ROOT.mkdir(parents=True, exist_ok=True)
-
-
 class MuseStudioCliTests(unittest.TestCase):
     def test_reference_kind_and_prefix(self):
-        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+        with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "anchor.png"
             path.write_bytes(PNG_BYTES)
             refs = muse_studio.inspect_references([str(path)])
@@ -34,7 +30,7 @@ class MuseStudioCliTests(unittest.TestCase):
             self.assertTrue(encoded[0].startswith("data:image/png;base64,"))
 
     def test_reference_limit(self):
-        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+        with tempfile.TemporaryDirectory() as temp:
             paths = []
             for index in range(11):
                 path = Path(temp) / f"{index}.png"
@@ -44,14 +40,14 @@ class MuseStudioCliTests(unittest.TestCase):
                 muse_studio.inspect_references(paths)
 
     def test_empty_reference_rejected(self):
-        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+        with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "empty.webp"
             path.write_bytes(b"")
             with self.assertRaises(muse_studio.StudioError):
                 muse_studio.inspect_references([str(path)])
 
     def test_mixed_reference_kinds(self):
-        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+        with tempfile.TemporaryDirectory() as temp:
             names = ["motion.mp4", "voice.mp3", "script.pdf"]
             paths = []
             for name in names:
@@ -75,7 +71,7 @@ class MuseStudioCliTests(unittest.TestCase):
         )
 
     def test_prompt_file(self):
-        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+        with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "shot.md"
             path.write_text("第一镜：雨夜街道", encoding="utf-8")
             args = type("Args", (), {

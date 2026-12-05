@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-QmMuseStudio is a local workspace for making Muse videos with Codex or another agent harness. It combines the MUSE2API gateway, a Reference Studio for planning and generating shots, an Infinite Canvas integration, and four project-level skills.
+QmMuseStudio is a local workspace for making Muse videos with Codex or another agent harness. It combines the MUSE2API gateway, a Reference Studio for planning and generating shots, and an Infinite Canvas integration.
 
 ## Install with an agent harness
 
@@ -39,7 +39,6 @@ npx -y @basketikun/infinite-canvas@latest serve --data-dir ./canvas-data --port 
 | Reference Studio | Organizes project-wide anchors and per-shot image, video, audio, and document references. It assembles six-part prompts and lets you review and reuse generated clips. |
 | `tools/muse_studio.py` | Checks the service, searches the bundled prompt library, validates shot requests, and submits or looks up generation tasks. |
 | `tools/muse_canvas.py` | Moves shot groups and reference assets between an open canvas and a project package, then pushes the results back to the canvas. |
-| `.agents/skills/` | Bundles four skills for preproduction, prompt writing, generation in the local studio, and canvas collaboration. |
 
 Run the CLI with the project’s virtual environment. Use `.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on macOS and Linux. Start with `tools/muse_studio.py doctor --json` and use `video --dry-run` to validate a shot before submission. Generate project anchor images with the local `muse-image` model. Get explicit confirmation from the user before submitting a video generation task. Use the original task ID to check a timed-out request. [Project instructions (Chinese)](AGENTS.md)
 
@@ -57,8 +56,8 @@ Thanks to the maintainers and contributors of the projects below. QmMuseStudio p
 | --- | --- | --- |
 | [MUSE2API](https://github.com/czg86389-hub/muse2api) | Local Muse gateway, OpenAI-compatible API, and account management | MIT |
 | [Infinite Canvas](https://github.com/basketikun/infinite-canvas) | Visual asset organization, shot grouping, and clip review | MIT |
-| [muse-video-skill](https://github.com/LuoJiangYong/muse-video-skill) | Foundation for scripts, storyboards, and asset planning in `muse-video-preproduction` | MIT |
-| [muse-video-prompt-skill](https://github.com/masonmosen/muse-video-prompt-skill) | Prompt structure and single-shot validation in `muse-video-prompt` | MIT |
+| [muse-video-skill](https://github.com/LuoJiangYong/muse-video-skill) | Preproduction scripts, storyboard templates, and case studies | MIT |
+| [muse-video-prompt-skill](https://github.com/masonmosen/muse-video-prompt-skill) | Reference for six-part prompts and single-shot review | MIT |
 | [muse-video-prompts](https://github.com/apimodels/muse-video-prompts) | 205 example video prompts bundled in the studio | CC BY 4.0 |
 
 [Project license](LICENSE) · [Third-party notices (Chinese)](THIRD_PARTY_NOTICES.md) · [Prompt library license](vendor/muse-video-prompts/LICENSE)

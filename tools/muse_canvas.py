@@ -819,6 +819,7 @@ def materialize_asset(
         "order": order,
         "source": {
             "type": "canvas",
+            **muse_project.reference_source({"source": plan.node.metadata.get("museReferenceSource")}),
             "project_id": "",
             "node_id": plan.node.id,
             "node_title": plan.node.title,
@@ -968,7 +969,10 @@ def export_board(args: argparse.Namespace) -> int:
         )
 
     slug = muse_project.slugify(args.slug or snapshot.title or "muse-project")
-    out_dir = Path(args.out).expanduser().resolve() if args.out else muse_project.PROJECTS_DIR / slug
+    out_dir = (Path(args.out).expanduser() if args.out else muse_project.PROJECTS_DIR / slug).resolve()
+    for path in (out_dir, out_dir / "refs", out_dir / "shots"):
+        if any(path.resolve().is_relative_to(directory) for directory in {data_dir, DEFAULT_DATA_DIR.resolve()}):
+            raise CanvasError("导出目标不能写入画布数据目录。请选择独立的项目包目录。")
     if out_dir.exists() and any(out_dir.iterdir()) and not args.force:
         if (out_dir / "project.json").exists() or (out_dir / "refs").exists():
             raise CanvasError(f"目标目录已存在：{out_dir}。用 --force 覆盖项目文件，或换 --out。")
@@ -1180,6 +1184,39 @@ def upload_asset(base: str, path: Path, kind: str) -> tuple[str, str, int]:
     return key, mime, len(data)
 
 
+def push_source(project_dir: Path, manifest: dict[str, Any], shot: dict[str, Any],
+                target: Path, kind: str) -> dict[str, Any]:
+    refs = [
+        *(manifest.get("anchors") or []),
+        *(ref for item in manifest.get("shots") or [] for ref in item.get("refs") or []),
+        *(entry.get("reference") for entry in manifest.get("quarantined_refs") or []),
+        *(shot.get("outputs") or []),
+    ]
+    sources = []
+    for ref in refs:
+        if not isinstance(ref, dict):
+            continue
+        value = ref.get("file") or ref.get("path")
+        if not value or (project_dir / value).resolve() != target:
+            continue
+        source = muse_project.reference_source(ref)
+        tool = str(source.get("tool") or "").strip().lower()
+        if tool in {"image_gen", "image_gen.imagegen"}:
+            raise CanvasError("隔离图片不可推回画布")
+        if not source and kind == "video" and ref.get("task_id") and ref.get("status") == "completed":
+            source = {"tool": "muse-video", "task_id": ref["task_id"]}
+        if source:
+            sources.append(source)
+    allowed = next((source for source in sources if source.get("tool") ==
+                    ("muse-image" if kind == "image" else "muse-video")), None)
+    if allowed:
+        return allowed
+    local = next((source for source in sources if source.get("type") == "local" and not source.get("tool")), None)
+    if kind == "image" and local is None:
+        raise CanvasError("图片缺少已登记的来源，请先登记为本地镜头参考或使用 Muse 生图登记。")
+    return local or {"type": "local"}
+
+
 def push_result(args: argparse.Namespace) -> int:
     base = canvas_base(args.canvas_base)
     project_dir = muse_project.resolve_project_dir(args.project)
@@ -1194,6 +1231,7 @@ def push_result(args: argparse.Namespace) -> int:
         kind = "image" if mime.startswith("image/") else "video"
     if kind not in ("image", "video"):
         raise CanvasError("只支持把图片或视频推回画布")
+    source = push_source(project_dir, manifest, shot, target, kind)
     snapshot = live_snapshot(base)
     canvas_project = str((manifest.get("canvas") or {}).get("project_id") or "")
     if canvas_project and snapshot.project_id and canvas_project != snapshot.project_id:
@@ -1221,6 +1259,7 @@ def push_result(args: argparse.Namespace) -> int:
         "naturalWidth": width,
         "naturalHeight": height,
         "bytes": size,
+        "museReferenceSource": source,
     }
     if media.get("duration"):
         metadata["durationMs"] = int(media["duration"] * 1000)
@@ -1244,7 +1283,8 @@ def push_result(args: argparse.Namespace) -> int:
         base=base,
     )
     output = {
-        "task_id": str(shot.get("last_task_id") or ""),
+        "task_id": str(source.get("task_id") or ""),
+        "source": source,
         "file": str(target),
         "canvas_project_id": snapshot.project_id,
         "canvas_node_id": node_id,
@@ -1283,6 +1323,7 @@ def import_project(args: argparse.Namespace) -> int:
     base = canvas_base(args.canvas_base)
     project_dir = muse_project.resolve_project_dir(args.project)
     manifest = muse_project.load_manifest(project_dir)
+    muse_project.require_reference_provenance(manifest)
     snapshot = live_snapshot(base)
 
     canvas_project = str((manifest.get("canvas") or {}).get("project_id") or "")
@@ -1297,23 +1338,6 @@ def import_project(args: argparse.Namespace) -> int:
     if args.anchors_only:
         shots = []
     anchor_refs = [ref for ref in manifest.get("anchors") or [] if isinstance(ref, dict)]
-    all_refs = list(anchor_refs)
-    for item in manifest.get("shots") or []:
-        if isinstance(item, dict):
-            all_refs.extend(
-                ref for ref in item.get("refs") or [] if isinstance(ref, dict)
-            )
-    blocked = [
-        str(ref.get("file") or "")
-        for ref in all_refs
-        if str((ref.get("source") or {}).get("tool") or "") == "image_gen"
-    ]
-    if blocked:
-        raise CanvasError(
-            "项目包包含违规 image_gen 素材，拒绝导入画布："
-            + "、".join(blocked)
-            + "。请移出 anchors/refs，并用 muse_studio.py image 重新生成。"
-        )
     if args.anchors_only and not anchor_refs:
         raise CanvasError("项目包里没有锚点素材。先运行 project add-ref --anchor 添加锚点。")
     existing_groups = {
@@ -1353,6 +1377,7 @@ def import_project(args: argparse.Namespace) -> int:
             natural_height = int(media.get("height") or 0) or (720 if kind == "video" else 1024)
             height = round(width * natural_height / max(1, natural_width), 2)
             metadata = {
+                "museReferenceSource": muse_project.reference_source(ref),
                 "storageKey": key,
                 "mimeType": mime,
                 "mediaKind": kind,
@@ -1451,6 +1476,7 @@ def import_project(args: argparse.Namespace) -> int:
                 natural_height = int(media.get("height") or 0) or (720 if kind == "video" else 1024)
                 asset_height = round(asset_width * natural_height / max(1, natural_width), 2)
                 metadata = {
+                    "museReferenceSource": muse_project.reference_source(ref),
                     "storageKey": key,
                     "mimeType": mime,
                     "mediaKind": kind,
@@ -1721,8 +1747,8 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument(
         "--fallback-offline",
         action=argparse.BooleanOptionalAction,
-        default=True,
-        help="实时画布不可用时回退到本地快照（默认开启）",
+        default=False,
+        help="显式允许在实时画布不可用时读取本地快照",
     )
     export.add_argument("--force", action="store_true", help="覆盖目标项目文件和 refs")
     add_output_flags(export)
