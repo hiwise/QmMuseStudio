@@ -69,7 +69,7 @@ def call(name, args):
     raise ValueError("Unknown tool")
 
 
-for line in sys.stdin:
+for line in sys.stdin.buffer:
     req = json.loads(line)
     method = req.get("method")
     if "id" not in req:
