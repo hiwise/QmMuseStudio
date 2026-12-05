@@ -1,5 +1,7 @@
 # QmMuseStudio
 
+**简体中文** · [English](README.en.md)
+
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue?logo=python" alt="Python Version" />
   <img src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi" alt="FastAPI" />
@@ -32,7 +34,19 @@ python bootstrap.py --check --json   # 纯只读自检，可反复调用
 
 第一次使用时，在浏览器登录 muse.ai，并通过项目扩展将登录态导入本机账号池。Windows 下运行 `start.bat` 可启动无限画布。执行 `export`、`push` 或 `import` 时，请打开具体画布项目。 [从零搭建教程 v3](docs/tutorials/QmMuseStudio-从零搭建教程-v3.md) · [Harness 安装说明](AGENT-SETUP.md)
 
-本项目基于 MUSE2API，并保留其原始许可证与历史。 [MUSE2API 上游项目](https://github.com/czg86389-hub/muse2api) · [第三方来源与许可证](THIRD_PARTY_NOTICES.md)
+## 开源致谢
+
+感谢以下项目的维护者和贡献者。QmMuseStudio 保留了 MUSE2API 的原始提交历史与许可证，提示词库也保留了原作者和原帖链接。
+
+| 项目 | 在 QmMuseStudio 中的用途 | 许可证 |
+| --- | --- | --- |
+| [MUSE2API](https://github.com/czg86389-hub/muse2api) | 提供本地 Muse 网关、OpenAI 兼容 API 和账号管理 | MIT |
+| [Infinite Canvas](https://github.com/basketikun/infinite-canvas) | 提供素材编排、镜头分组和成片回看所用的无限画布 | MIT |
+| [muse-video-skill](https://github.com/LuoJiangYong/muse-video-skill) | 提供项目内 `muse-video-preproduction` 的剧本、分镜和资产策划基础 | MIT |
+| [muse-video-prompt-skill](https://github.com/masonmosen/muse-video-prompt-skill) | 提供项目内 `muse-video-prompt` 的提示词结构与单镜验证流程 | MIT |
+| [muse-video-prompts](https://github.com/apimodels/muse-video-prompts) | 提供工作台内置的 205 条视频提示词示例 | CC BY 4.0 |
+
+[第三方来源与许可证](THIRD_PARTY_NOTICES.md) · [提示词库许可证](vendor/muse-video-prompts/LICENSE)
 
 ---
 
