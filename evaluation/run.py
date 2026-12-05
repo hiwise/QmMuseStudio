@@ -196,7 +196,7 @@ def probe(repo, python):
             result = dry(1)
             stress.append((result.returncode, "5/6/8/10" in result.stderr))
             manifest_path.write_bytes(original_manifest)
-            result = dry(1, "--prompt", "Use 图91 as the opening image.")
+            result = dry(1, "--prompt", "Use [图91] as the opening image.")
             stress.append((result.returncode, "需要 91 个" in result.stderr))
             manifest = json.loads(original_manifest)
             (root / "refs/.probe-legacy.png").write_bytes(PNG)

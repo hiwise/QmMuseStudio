@@ -92,5 +92,5 @@ for line in sys.stdin:
             reply["result"] = {"isError": True, "content": [{"type": "text", "text": str(error)}]}
     else:
         reply["error"] = {"code": -32601, "message": "Unsupported method"}
-    print(json.dumps(reply), flush=True, ensure_ascii=True)
+    print(json.dumps(reply, ensure_ascii=True), flush=True)
 
